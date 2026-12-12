@@ -54,7 +54,12 @@
       const [path, val] = g.dataset.hide.split("=");
       g.hidden = String(F.getPath(S, path)) === val;
     });
-    document.documentElement.style.setProperty("--accent", /^#[0-9a-f]{6}$/i.test(S.accent) ? S.accent : "#00a2ff");
+    // keep the popup's own controls readable when the accent is very light (e.g. white for glass)
+    let ui = /^#[0-9a-f]{6}$/i.test(S.accent) ? S.accent : "#00a2ff";
+    const n = parseInt(ui.slice(1), 16);
+    const lum = (0.2126 * (n >> 16 & 255) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255)) / 255;
+    if (lum > 0.75) ui = "#4f8cff";
+    document.documentElement.style.setProperty("--accent", ui);
     renderSections();
   }
 

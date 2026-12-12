@@ -76,37 +76,61 @@
       text: ""
     },
 
+    // iOS-style "Liquid Glass" look
+    glass: {
+      enabled: false,
+      style: "clear",    // clear | light | dark
+      blur: 22,          // px
+      refraction: true,  // liquid lens distortion (Chromium browsers)
+      bars: true,        // also glass the top bar, sidebar & buttons
+      shine: true        // specular edge highlight
+    },
+
     showEditButton: true,
     customCss: ""
   };
 
   const PRESETS = {
+    "Liquid Glass": {
+      accent: "#ffffff",
+      useTextColor: true,
+      textColor: "#ffffff",
+      glass: { enabled: true, style: "clear", blur: 22, refraction: true, bars: true, shine: true },
+      panels: { radius: 26 },
+      bg: { type: "gradient", gradFrom: "#4f7cff", gradTo: "#ff6fb5", gradAngle: 135, animate: true, dim: 0, blur: 0 }
+    },
     "Midnight": {
+      glass: { enabled: false },
       accent: "#7c5cff",
       bg: { type: "gradient", gradFrom: "#0f0c29", gradTo: "#302b63", gradAngle: 160, dim: 10 },
       panels: { color: "#0d0b1f", opacity: 70 }
     },
     "Sunset": {
+      glass: { enabled: false },
       accent: "#ff7a59",
       bg: { type: "gradient", gradFrom: "#ee0979", gradTo: "#ff6a00", gradAngle: 135, dim: 30 },
       panels: { color: "#1c0d14", opacity: 72 }
     },
     "Ocean": {
+      glass: { enabled: false },
       accent: "#00d4ff",
       bg: { type: "gradient", gradFrom: "#000428", gradTo: "#004e92", gradAngle: 180, dim: 5 },
       panels: { color: "#04142b", opacity: 70 }
     },
     "Forest": {
+      glass: { enabled: false },
       accent: "#4ade80",
       bg: { type: "gradient", gradFrom: "#0b1f14", gradTo: "#2f5d3a", gradAngle: 150, dim: 10 },
       panels: { color: "#0a1a10", opacity: 72 }
     },
     "Candy": {
+      glass: { enabled: false },
       accent: "#ff4fa3",
       bg: { type: "gradient", gradFrom: "#ff9a9e", gradTo: "#a18cd1", gradAngle: 135, dim: 35 },
       panels: { color: "#2a1230", opacity: 70 }
     },
     "Mono": {
+      glass: { enabled: false },
       accent: "#e5e5e5",
       bg: { type: "color", color: "#0b0b0b", dim: 0 },
       panels: { color: "#181818", opacity: 100 }
@@ -117,7 +141,8 @@
       font: "",
       googleFont: "",
       bg: { type: "none", dim: 0, blur: 0 },
-      panels: { enabled: false }
+      panels: { enabled: false },
+      glass: { enabled: false }
     }
   };
 

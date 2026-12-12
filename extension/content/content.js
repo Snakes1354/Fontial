@@ -40,7 +40,7 @@
 
   const isOurs = (node) =>
     node && node.nodeType === 1
-      ? !!node.closest("#fontial-widget, #fontial-bg, #fontial-fab, #fontial-editbar, #fontial-style, #fontial-gfont, .fontial-toolbar")
+      ? !!node.closest("#fontial-widget, #fontial-bg, #fontial-fab, #fontial-editbar, #fontial-style, #fontial-gfont, #fontial-glass-svg, .fontial-toolbar")
       : !!(node && node.parentElement && isOurs(node.parentElement));
 
   // ---------- CSS ----------
@@ -95,6 +95,8 @@
       out.push(`${H} .fontial-section :is(.game-card-thumb-container,.game-card-thumb,.game-card-thumb-container img,.thumbnail-2d-container:not([class*="avatar"]),.game-tile img){border-radius:${Math.min(radius, 16)}px!important;}`);
     }
 
+    if (S.glass && S.glass.enabled) out.push(buildGlassCss(radius));
+
     // Layout
     const L = S.layout;
     if (L.width === "wide") out.push(`${T} #container-main > .content, ${T} #container-main .content{max-width:1600px!important;width:auto!important;}`);
@@ -112,6 +114,71 @@
 
     if (S.customCss) out.push(String(S.customCss).replace(/<\/?style[^>]*>/gi, ""));
     return out.join("\n");
+  }
+
+  // iOS-style Liquid Glass. Layers: tinted translucent fill, heavy backdrop blur + saturation,
+  // optional SVG lens refraction (Chromium), inner highlights and a specular gradient rim.
+  function buildGlassCss(radius) {
+    const g = S.glass;
+    const G = "html.fontial-on.fontial-glass";
+    const blur = clamp(g.blur, 4, 60);
+    const fill = {
+      clear: "linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.04) 55%, rgba(255,255,255,.10))",
+      light: "linear-gradient(135deg, rgba(255,255,255,.42), rgba(255,255,255,.22))",
+      dark: "linear-gradient(135deg, rgba(30,32,45,.55), rgba(12,13,20,.42))"
+    }[g.style] || "";
+    const backdrop = `blur(${blur}px) saturate(185%) brightness(${g.style === "dark" ? 0.9 : 1.08})`;
+    const refr = g.refraction ? `backdrop-filter:url(#fontial-glass-lens) ${backdrop}!important;` : "";
+    const surface = `background:${fill}!important;` +
+      `-webkit-backdrop-filter:${backdrop}!important;backdrop-filter:${backdrop}!important;${refr}` +
+      `border:1px solid rgba(255,255,255,${g.style === "dark" ? .14 : .30})!important;` +
+      `box-shadow:inset 0 1px 1px rgba(255,255,255,.65),inset 0 -1px 1px rgba(255,255,255,.18),` +
+      `inset 0 0 24px rgba(255,255,255,${g.style === "dark" ? .04 : .10}),0 12px 40px rgba(0,0,0,.22),0 2px 6px rgba(0,0,0,.10)!important;`;
+    const rim = g.shine ? `content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;z-index:1;` +
+      `background:linear-gradient(135deg,rgba(255,255,255,.95),rgba(255,255,255,.12) 30%,rgba(255,255,255,0) 50%,rgba(255,255,255,.10) 70%,rgba(255,255,255,.75));` +
+      `-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;` : "";
+    const panels = `${G}.fontial-home :is(.fontial-section,#fontial-widget)`;
+    const out = [];
+    out.push(`${panels}{${surface}border-radius:${Math.max(radius, 18)}px!important;position:relative;overflow:visible;}`);
+    if (rim) out.push(`${panels}::before{${rim}display:block!important;}`);
+    out.push(`${G} :is(.fontial-section,#fontial-widget) :is(h1,h2,h3,.fw-greet,.fw-time){text-shadow:0 1px 3px rgba(0,0,0,.18);}`);
+    out.push(`${G} #fontial-widget .fw-time{color:inherit;}`);
+    out.push(`${G} #fontial-widget .fw-notes{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.25);}`);
+    // pills, floating button, edit UI
+    const pill = `background:rgba(255,255,255,${g.style === "dark" ? .10 : .18})!important;border:1px solid rgba(255,255,255,.35)!important;` +
+      `-webkit-backdrop-filter:blur(12px) saturate(180%);backdrop-filter:blur(12px) saturate(180%);` +
+      `box-shadow:inset 0 1px 1px rgba(255,255,255,.6),0 4px 14px rgba(0,0,0,.18)!important;color:#fff!important;`;
+    out.push(`${G} :is(#fontial-widget .fw-links a,#fontial-fab,#fontial-editbar,#fontial-editbar button:not(.fe-done),.fontial-toolbar,.fontial-toolbar button){${pill}}`);
+    out.push(`${G} #fontial-editbar{border-radius:22px!important;} ${G} .fontial-toolbar{border-radius:14px!important;}`);
+    out.push(`${G} #fontial-widget .fw-links a:hover,${G} .fontial-toolbar button:hover{background:rgba(255,255,255,.32)!important;}`);
+    if (g.bars) {
+      const T = "html.fontial-glass.fontial-theme";
+      out.push(`${T} :is(.rbx-header,#header .rbx-header,#navigation.rbx-left-col,.rbx-left-col){background:${fill || "rgba(255,255,255,.12)"}!important;` +
+        `-webkit-backdrop-filter:${backdrop}!important;backdrop-filter:${backdrop}!important;border-color:rgba(255,255,255,.2)!important;}`);
+      out.push(`${T} .rbx-header{box-shadow:inset 0 -1px 0 rgba(255,255,255,.35),0 6px 24px rgba(0,0,0,.18)!important;}`);
+      out.push(`${T} :is(.btn-primary-md,.btn-primary-lg,.btn-growth-md,.btn-growth-lg,.btn-secondary-md,.btn-control-md,.btn-control-sm,.btn-secondary-xs){${pill}border-radius:999px!important;}`);
+      out.push(`${T} :is(.input-field,.form-control,input.navbar-search-input,.navbar-search input){background:rgba(255,255,255,.14)!important;border:1px solid rgba(255,255,255,.3)!important;border-radius:999px!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);}`);
+    }
+    return out.join("\n");
+  }
+
+  // SVG lens used for refraction: low-frequency noise displaces the blurred backdrop.
+  function ensureGlassFilter() {
+    let svg = document.getElementById("fontial-glass-svg");
+    const want = S.enabled && S.glass && S.glass.enabled && S.glass.refraction;
+    if (!want) { svg && svg.remove(); return; }
+    if (svg || !document.body) return;
+    svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.id = "fontial-glass-svg";
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("style", "position:absolute;width:0;height:0;overflow:hidden");
+    svg.innerHTML =
+      '<filter id="fontial-glass-lens" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">' +
+      '<feTurbulence type="fractalNoise" baseFrequency="0.008 0.012" numOctaves="2" seed="7" result="noise"/>' +
+      '<feGaussianBlur in="noise" stdDeviation="2" result="soft"/>' +
+      '<feDisplacementMap in="SourceGraphic" in2="soft" scale="38" xChannelSelector="R" yChannelSelector="G"/>' +
+      "</filter>";
+    document.body.appendChild(svg);
   }
 
   function ensureStyle() {
@@ -476,6 +543,7 @@
     const home = isHome();
     html.classList.toggle("fontial-on", !!S.enabled);
     html.classList.toggle("fontial-home", home);
+    html.classList.toggle("fontial-glass", !!S.enabled && !!(S.glass && S.glass.enabled));
     html.classList.toggle("fontial-theme", !!S.enabled && (S.scope === "site" || home));
     if (!home) editing = false;
 
@@ -485,6 +553,7 @@
     ensureGoogleFont();
     if (!document.body) return;
     ensureBackground();
+    ensureGlassFilter();
 
     sections = S.enabled && home ? detectSections() : [];
     applySections();

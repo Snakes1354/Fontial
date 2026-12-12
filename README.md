@@ -6,7 +6,8 @@ A browser extension that lets you customise your whole Roblox homepage (roblox.c
 
 ## What you can change
 
-- **Themes**: 7 one-click presets (Midnight, Sunset, Ocean, Forest, Candy, Mono, Roblox Default)
+- **Liquid Glass mode**: iPhone-style glass for the homepage cards, greeting widget, top bar, sidebar and buttons. Choose a clear, light or dark tint, set how frosted it is, and turn the shiny edges and liquid refraction on or off (refraction needs Chrome or Edge). Try it with the **Liquid Glass** preset.
+- **Themes**: 8 one-click presets (Liquid Glass, Midnight, Sunset, Ocean, Forest, Candy, Mono, Roblox Default)
 - **Background**: solid colour, gradient (can animate), image from a URL, or **your own uploaded picture**. Darken and blur sliders.
 - **Colours & fonts**: accent colour for buttons and links, text colour, built-in fonts or any **Google Font** by name, content scale
 - **Section cards**: each homepage row becomes a card with adjustable colour, opacity, corner radius and frosted-glass blur

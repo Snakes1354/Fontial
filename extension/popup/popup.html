@@ -36,6 +36,21 @@
       <h3>Presets</h3>
       <div class="presets" id="presets"></div>
 
+      <h3>Glass mode</h3>
+      <div class="glass-card">
+        <div class="row"><label><input type="checkbox" data-path="glass.enabled"> <b>Liquid Glass</b> <small>iPhone-style see-through glass</small></label></div>
+        <div class="group" data-show="glass.enabled=true">
+          <div class="row"><label>Tint</label>
+            <select data-path="glass.style"><option value="clear">Clear</option><option value="light">Light</option><option value="dark">Dark</option></select>
+          </div>
+          <div class="row"><label>Frost</label><input type="range" min="4" max="50" data-path="glass.blur"><output data-for="glass.blur"></output></div>
+          <div class="row"><label><input type="checkbox" data-path="glass.refraction"> Liquid refraction <small>(Chrome/Edge)</small></label></div>
+          <div class="row"><label><input type="checkbox" data-path="glass.shine"> Shiny edges</label></div>
+          <div class="row"><label><input type="checkbox" data-path="glass.bars"> Glass top bar, sidebar &amp; buttons</label></div>
+          <p class="hint">Tip: glass looks best over a colourful background or photo.</p>
+        </div>
+      </div>
+
       <h3>Colours</h3>
       <div class="row"><label><input type="checkbox" data-path="useAccent"> Accent colour</label><input type="color" data-path="accent"></div>
       <div class="row"><label><input type="checkbox" data-path="useTextColor"> Override text colour</label><input type="color" data-path="textColor"></div>
