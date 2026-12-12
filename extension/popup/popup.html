@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fontial – Homepage Customizer</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img src="../icons/icon48.png" alt="" width="28" height="28">
+      <div>
+        <div class="title">Fontial</div>
+        <div class="tag">Roblox homepage customizer</div>
+      </div>
+    </div>
+    <label class="switch" title="Turn Fontial on or off">
+      <input type="checkbox" data-path="enabled">
+      <span></span>
+    </label>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="theme">Theme</button>
+    <button class="tab" data-tab="bg">Background</button>
+    <button class="tab" data-tab="layout">Layout</button>
+    <button class="tab" data-tab="sections">Sections</button>
+    <button class="tab" data-tab="widgets">Widgets</button>
+    <button class="tab" data-tab="more">More</button>
+  </nav>
+
+  <main>
+    <!-- THEME -->
+    <section class="pane active" data-pane="theme">
+      <h3>Presets</h3>
+      <div class="presets" id="presets"></div>
+
+      <h3>Colours</h3>
+      <div class="row"><label><input type="checkbox" data-path="useAccent"> Accent colour</label><input type="color" data-path="accent"></div>
+      <div class="row"><label><input type="checkbox" data-path="useTextColor"> Override text colour</label><input type="color" data-path="textColor"></div>
+
+      <h3>Font</h3>
+      <div class="row"><label>Font</label><select data-path="font" id="fontSelect"></select></div>
+      <div class="row"><label>Google Font <small>(overrides above)</small></label><input type="text" data-path="googleFont" placeholder="e.g. Poppins, Nunito, Fredoka"></div>
+      <div class="row"><label>Content scale</label><input type="range" min="70" max="130" step="5" data-path="contentScale"><output data-for="contentScale"></output></div>
+
+      <h3>Section cards</h3>
+      <div class="row"><label><input type="checkbox" data-path="panels.enabled"> Style sections as cards</label><input type="color" data-path="panels.color"></div>
+      <div class="row"><label>Card opacity</label><input type="range" min="0" max="100" data-path="panels.opacity"><output data-for="panels.opacity"></output></div>
+      <div class="row"><label>Corner radius</label><input type="range" min="0" max="32" data-path="panels.radius"><output data-for="panels.radius"></output></div>
+      <div class="row"><label><input type="checkbox" data-path="panels.glass"> Frosted glass blur</label></div>
+      <div class="row"><label><input type="checkbox" data-path="panels.roundThumbs"> Rounded game thumbnails</label></div>
+
+      <h3>Where to apply</h3>
+      <div class="row"><label>Theme applies to</label>
+        <select data-path="scope"><option value="home">Homepage only</option><option value="site">All of roblox.com</option></select>
+      </div>
+    </section>
+
+    <!-- BACKGROUND -->
+    <section class="pane" data-pane="bg">
+      <div class="row"><label>Type</label>
+        <select data-path="bg.type">
+          <option value="none">Roblox default</option>
+          <option value="color">Solid colour</option>
+          <option value="gradient">Gradient</option>
+          <option value="image">Image from URL</option>
+          <option value="upload">Upload your own image</option>
+        </select>
+      </div>
+      <div class="group" data-show="bg.type=color">
+        <div class="row"><label>Colour</label><input type="color" data-path="bg.color"></div>
+      </div>
+      <div class="group" data-show="bg.type=gradient">
+        <div class="row"><label>From</label><input type="color" data-path="bg.gradFrom"></div>
+        <div class="row"><label>To</label><input type="color" data-path="bg.gradTo"></div>
+        <div class="row"><label>Angle</label><input type="range" min="0" max="360" step="5" data-path="bg.gradAngle"><output data-for="bg.gradAngle"></output></div>
+        <div class="row"><label><input type="checkbox" data-path="bg.animate"> Animate gradient</label></div>
+      </div>
+      <div class="group" data-show="bg.type=image">
+        <div class="row col"><label>Image URL (https://…)</label><input type="url" data-path="bg.imageUrl" placeholder="https://example.com/wallpaper.jpg"></div>
+      </div>
+      <div class="group" data-show="bg.type=upload">
+        <div class="row col">
+          <label>Your image</label>
+          <div class="upload">
+            <div class="thumb" id="uploadThumb">No image yet</div>
+            <div class="upload-btns">
+              <label class="btn">Choose image…<input type="file" id="uploadInput" accept="image/*" hidden></label>
+              <button class="btn ghost" id="uploadClear">Remove</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="group" data-hide="bg.type=none">
+        <h3>Effects</h3>
+        <div class="row"><label>Darken</label><input type="range" min="0" max="90" data-path="bg.dim"><output data-for="bg.dim"></output></div>
+        <div class="row"><label>Blur</label><input type="range" min="0" max="30" data-path="bg.blur"><output data-for="bg.blur"></output></div>
+      </div>
+    </section>
+
+    <!-- LAYOUT -->
+    <section class="pane" data-pane="layout">
+      <div class="row"><label>Page width</label>
+        <select data-path="layout.width"><option value="default">Default</option><option value="wide">Wide</option><option value="full">Full width</option></select>
+      </div>
+      <div class="row"><label><input type="checkbox" data-path="layout.compact"> Compact sections</label></div>
+      <h3>Hide things</h3>
+      <div class="row"><label><input type="checkbox" data-path="layout.hideFriends"> Friends / Connections row</label></div>
+      <div class="row"><label><input type="checkbox" data-path="layout.hideNativeHeader"> Default avatar &amp; "Home" header</label></div>
+      <div class="row"><label><input type="checkbox" data-path="layout.hideSidebar"> Left sidebar</label></div>
+      <div class="row"><label><input type="checkbox" data-path="layout.hideChat"> Chat bar</label></div>
+      <div class="row"><label><input type="checkbox" data-path="layout.hideAds"> Ads</label></div>
+    </section>
+
+    <!-- SECTIONS -->
+    <section class="pane" data-pane="sections">
+      <p class="hint">Rows found on your homepage. Untick to hide, use the arrows to reorder. Tip: on the homepage you can also click the <b>✎ Customize</b> button in the bottom-left corner.</p>
+      <ul class="sections" id="sectionList"></ul>
+      <p class="hint" id="sectionEmpty" hidden>Open <a href="https://www.roblox.com/home" target="_blank">roblox.com/home</a> once so Fontial can find your homepage rows.</p>
+      <div class="row"><button class="btn ghost" id="resetLayout">Reset order &amp; visibility</button></div>
+    </section>
+
+    <!-- WIDGETS -->
+    <section class="pane" data-pane="widgets">
+      <h3>Greeting</h3>
+      <div class="row"><label><input type="checkbox" data-path="greeting.enabled"> Show greeting</label></div>
+      <div class="row col"><label>Title <small>{greeting} {name} {day}</small></label><input type="text" data-path="greeting.text"></div>
+      <div class="row col"><label>Subtitle</label><input type="text" data-path="greeting.subtitle"></div>
+      <h3>Clock</h3>
+      <div class="row"><label><input type="checkbox" data-path="greeting.showClock"> Show clock</label></div>
+      <div class="row"><label><input type="checkbox" data-path="greeting.showDate"> Show date</label></div>
+      <div class="row"><label><input type="checkbox" data-path="greeting.hour12"> 12-hour time</label></div>
+      <div class="row"><label><input type="checkbox" data-path="greeting.seconds"> Show seconds</label></div>
+      <h3>Quick links</h3>
+      <div class="row"><label><input type="checkbox" data-path="links.enabled"> Show quick links</label></div>
+      <div class="row col"><label>One per line: <code>Label | https://…</code></label><textarea rows="5" data-path="links.list"></textarea></div>
+      <h3>Notes</h3>
+      <div class="row"><label><input type="checkbox" data-path="notes.enabled"> Show a notes box on the homepage</label></div>
+      <h3>Edit button</h3>
+      <div class="row"><label><input type="checkbox" data-path="showEditButton"> Show ✎ Customize button on homepage</label></div>
+    </section>
+
+    <!-- MORE -->
+    <section class="pane" data-pane="more">
+      <h3>Custom CSS</h3>
+      <div class="row col"><textarea rows="8" data-path="customCss" class="mono" placeholder="/* Your own CSS, applied on roblox.com */"></textarea></div>
+      <h3>Backup</h3>
+      <div class="row btns">
+        <button class="btn" id="exportBtn">Export settings</button>
+        <label class="btn">Import settings<input type="file" id="importInput" accept="application/json,.json" hidden></label>
+      </div>
+      <div class="row btns"><button class="btn danger" id="resetAll">Reset everything</button></div>
+      <p class="hint">Fontial is a fan-made tool and isn't affiliated with or endorsed by Roblox. It only changes how the page looks in your own browser.</p>
+    </section>
+  </main>
+
+  <footer>
+    <span id="status">Changes apply instantly</span>
+    <a href="https://www.roblox.com/home" target="_blank">Open homepage ↗</a>
+  </footer>
+
+  <script src="../shared/defaults.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

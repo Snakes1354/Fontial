@@ -1,0 +1,51 @@
+# Fontial – Roblox Homepage Customizer
+
+A browser extension that lets you customise your whole Roblox homepage (roblox.com/home).
+
+> Fan-made. Not affiliated with or endorsed by Roblox. It only changes how the site looks in your own browser.
+
+## What you can change
+
+- **Themes**: 7 one-click presets (Midnight, Sunset, Ocean, Forest, Candy, Mono, Roblox Default)
+- **Background**: solid colour, gradient (can animate), image from a URL, or **your own uploaded picture**. Darken and blur sliders.
+- **Colours & fonts**: accent colour for buttons and links, text colour, built-in fonts or any **Google Font** by name, content scale
+- **Section cards**: each homepage row becomes a card with adjustable colour, opacity, corner radius and frosted-glass blur
+- **Hide & reorder rows**: Friends, Continue, Recommended and the rest. Use the **✎ Customize** button on the homepage, or the Sections tab in the popup.
+- **Widgets**: greeting ("Good evening, {name}!"), clock and date, quick-link buttons, and a notes box
+- **Layout**: wide or full-width page, compact mode, hide the sidebar, chat bar, default header or ads
+- **Custom CSS**, plus export, import and reset of your settings
+
+## Install (Chrome, Edge, Brave, Opera)
+
+1. Download **`fontial-extension.zip`** from this repo and unzip it.
+2. Go to `chrome://extensions` (in Edge: `edge://extensions`).
+3. Turn on **Developer mode** (top-right toggle).
+4. Click **Load unpacked** and select the unzipped `extension` folder (the one containing `manifest.json`).
+5. Pin Fontial from the puzzle-piece menu, open roblox.com/home, and click the Fontial icon.
+
+## Install (Firefox)
+
+1. Go to `about:debugging#/runtime/this-firefox`.
+2. Click **Load Temporary Add-on…** and pick `extension/manifest.json`.
+   (Firefox removes temporary add-ons when it restarts.)
+
+## Using it
+
+- **Popup** (toolbar icon): every setting, applied as you change it.
+- **On the homepage**: click **✎ Customize** (bottom-left) to show ▲ ▼ and Hide/Show controls on each row. Click **Done** when finished.
+- Greeting placeholders: `{greeting}` (Good morning/afternoon/…), `{name}` (your display name), `{day}`.
+- Quick links: one per line in the form `Label | https://…`.
+
+## Project layout
+
+```
+extension/
+  manifest.json        Manifest V3
+  shared/defaults.js   settings model, presets, storage helpers
+  content/content.js   applies the theme, finds rows, widgets, edit mode
+  content/content.css  styles for Fontial's own on-page UI
+  popup/               settings UI (also used as the options page)
+  icons/
+```
+
+Rows are found by their headings, so hiding and reordering keep working if Roblox renames or adds rows. Roblox changes its site often. If something stops matching, use the Custom CSS box, or open an issue.

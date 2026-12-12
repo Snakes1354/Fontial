@@ -1,0 +1,541 @@
+// Fontial content script: applies the user's homepage customisation to roblox.com.
+(() => {
+  const F = globalThis.FONTIAL;
+  if (!F || window.__fontialLoaded) return;
+  window.__fontialLoaded = true;
+
+  const html = document.documentElement;
+  let S = F.clone(F.DEFAULTS);
+  let bgImage = "";
+  let editing = false;
+  let lastPath = location.pathname;
+  let lastDetected = "";
+  let sections = []; // [{ key, el }]
+  let notesTimer = null;
+
+  // ---------- helpers ----------
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const clamp = (n, a, b) => Math.min(b, Math.max(a, Number(n) || 0));
+
+  function hexToRgb(hex) {
+    const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(hex || "").trim());
+    if (!m) return "0,0,0";
+    let h = m[1];
+    if (h.length === 3) h = h.split("").map((c) => c + c).join("");
+    const n = parseInt(h, 16);
+    return `${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`;
+  }
+  const safeColor = (c, fallback) => (/^#[0-9a-f]{3,8}$/i.test(String(c || "")) ? c : fallback);
+
+  function cssUrl(u) {
+    u = String(u || "").trim();
+    if (!/^(https?:|data:image\/)/i.test(u)) return "";
+    return `url("${u.replace(/["\\\n\r]/g, (c) => encodeURIComponent(c))}")`;
+  }
+
+  function isHome() {
+    const p = location.pathname.toLowerCase().replace(/\/+$/, "");
+    return p === "" || p === "/home" || /^\/[a-z]{2}(-[a-z]{2,4})?\/home$/.test(p);
+  }
+
+  const isOurs = (node) =>
+    node && node.nodeType === 1
+      ? !!node.closest("#fontial-widget, #fontial-bg, #fontial-fab, #fontial-editbar, #fontial-style, #fontial-gfont, .fontial-toolbar")
+      : !!(node && node.parentElement && isOurs(node.parentElement));
+
+  // ---------- CSS ----------
+  function buildCss() {
+    const T = "html.fontial-theme";
+    const H = "html.fontial-on.fontial-home";
+    const out = [];
+    const accent = safeColor(S.accent, "#00a2ff");
+    const text = safeColor(S.textColor, "#ffffff");
+    const p = S.panels;
+    const radius = clamp(p.radius, 0, 40);
+
+    out.push(`html.fontial-on{--fontial-accent:${accent};--fontial-accent-rgb:${hexToRgb(accent)};--fontial-text:${text};--fontial-radius:${radius}px;--fontial-panel:rgba(${hexToRgb(p.color)},${clamp(p.opacity, 0, 100) / 100});}`);
+
+    // Background
+    if (S.bg.type !== "none") {
+      out.push(`${T}, ${T} body, ${T} #rbx-body, ${T} #wrap, ${T} #container-main, ${T} .container-main, ${T} #container-main > .content, ${T} #content, ${T} #HomeContainer, ${T} .home-container{background-color:transparent!important;background-image:none!important;}`);
+      out.push(`${T}{background:#000!important;}`);
+    }
+
+    // Font
+    let font = S.font;
+    const gf = String(S.googleFont || "").replace(/[^A-Za-z0-9 ]/g, "").trim();
+    if (gf) font = `'${gf}', sans-serif`;
+    if (font) {
+      out.push(`${T} body, ${T} body :is(h1,h2,h3,h4,h5,h6,p,span,a,div,button,input,textarea,select,li,label,td,th):not([class*="icon"]){font-family:${font.replace(/[;{}<>]/g, "")}!important;}`);
+    }
+
+    // Accent
+    if (S.useAccent) {
+      out.push(`${T} :is(.btn-primary-xs,.btn-primary-sm,.btn-primary-md,.btn-primary-lg,.btn-growth-xs,.btn-growth-sm,.btn-growth-md,.btn-growth-lg,.btn-cta-md,.btn-cta-lg){background-color:var(--fontial-accent)!important;border-color:var(--fontial-accent)!important;}`);
+      out.push(`${T} :is(a.text-link,.text-link,.see-all-link,.btn-more,.container-header a.btn-secondary-xs){color:var(--fontial-accent)!important;}`);
+      out.push(`${T} ::selection{background:rgba(var(--fontial-accent-rgb),.45);}`);
+      out.push(`${T} .rbx-header{box-shadow:0 2px 0 rgba(var(--fontial-accent-rgb),.65);}`);
+    }
+
+    // Text colour
+    if (S.useTextColor) {
+      out.push(`${T} :is(.fontial-section, .container-header, .home-header-container, #HomeContainer > h1, .home-header) :is(h1,h2,h3,h4,p,span,a,div,.game-card-name,.text-label,.info-label,.text-overflow):not(.icon):not([class*="btn-"]){color:var(--fontial-text)!important;}`);
+    }
+
+    // Content scale
+    if (Number(S.contentScale) && Number(S.contentScale) !== 100) {
+      out.push(`${T} #container-main{zoom:${clamp(S.contentScale, 50, 200) / 100};}`);
+    }
+
+    // Panels (homepage sections)
+    if (p.enabled) {
+      out.push(`${H} .fontial-section{background:var(--fontial-panel)!important;border-radius:var(--fontial-radius)!important;padding:14px 18px!important;margin-bottom:18px!important;border:1px solid rgba(255,255,255,.07);box-shadow:0 8px 28px rgba(0,0,0,.25);${p.glass ? "backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);" : ""}box-sizing:border-box;}`);
+    }
+    if (p.roundThumbs) {
+      out.push(`${H} .fontial-section :is(.game-card-thumb-container,.game-card-thumb,.game-card-thumb-container img,.thumbnail-2d-container:not([class*="avatar"]),.game-tile img){border-radius:${Math.min(radius, 16)}px!important;}`);
+    }
+
+    // Layout
+    const L = S.layout;
+    if (L.width === "wide") out.push(`${T} #container-main > .content, ${T} #container-main .content{max-width:1600px!important;width:auto!important;}`);
+    if (L.width === "full") out.push(`${T} #container-main > .content, ${T} #container-main .content{max-width:none!important;width:auto!important;padding-left:24px!important;padding-right:24px!important;}`);
+    if (L.compact) out.push(`${H} .fontial-section{padding:8px 12px!important;margin-bottom:8px!important;} ${H} #fontial-widget{padding:14px 18px!important;}`);
+    if (L.hideSidebar) out.push(`${T} :is(#navigation,.rbx-left-col){display:none!important;} ${T} :is(#container-main,.container-main,#wrap){margin-left:0!important;padding-left:0!important;}`);
+    if (L.hideChat) out.push(`${T} :is(#chat-container,.chat-container,[data-testid="chat-container"]){display:none!important;}`);
+    if (L.hideAds) out.push(`${T} :is(.abp,.abp-container,[id*="Skyscraper-Abp"],[id*="Leaderboard-Abp"],.ad-container,.ads-container,iframe[data-js-adtype]){display:none!important;}`);
+    if (L.hideNativeHeader) out.push(`${H} :is(.home-header-container,.home-header,[data-testid="home-header"],#HomeContainer > .section:first-child:not(.fontial-section)){display:none!important;}`);
+
+    // Hidden / ordered sections
+    out.push(`html:not(.fontial-editing) [data-fontial-hidden="1"]{display:none!important;}`);
+    out.push(`html.fontial-editing [data-fontial-hidden="1"]{opacity:.35;filter:grayscale(1);}`);
+    out.push(`.fontial-flex-parent{display:flex!important;flex-direction:column!important;}`);
+
+    if (S.customCss) out.push(String(S.customCss).replace(/<\/?style[^>]*>/gi, ""));
+    return out.join("\n");
+  }
+
+  function ensureStyle() {
+    let el = document.getElementById("fontial-style");
+    if (!el) {
+      el = document.createElement("style");
+      el.id = "fontial-style";
+      (document.head || html).appendChild(el);
+    } else if (document.head && el.parentNode !== document.head) {
+      document.head.appendChild(el);
+    }
+    return el;
+  }
+
+  function ensureGoogleFont() {
+    const gf = String(S.googleFont || "").replace(/[^A-Za-z0-9 ]/g, "").trim();
+    let link = document.getElementById("fontial-gfont");
+    if (!S.enabled || !gf) { link && link.remove(); return; }
+    const href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(gf).replace(/%20/g, "+")}:wght@400;500;600;700;800&display=swap`;
+    if (!link) {
+      link = document.createElement("link");
+      link.id = "fontial-gfont";
+      link.rel = "stylesheet";
+      (document.head || html).appendChild(link);
+    }
+    if (link.href !== href) link.href = href;
+  }
+
+  // ---------- background ----------
+  function ensureBackground() {
+    let bg = document.getElementById("fontial-bg");
+    const on = S.enabled && html.classList.contains("fontial-theme") && S.bg.type !== "none";
+    if (!on) { bg && bg.remove(); return; }
+    if (!document.body) return;
+    if (!bg) {
+      bg = document.createElement("div");
+      bg.id = "fontial-bg";
+      bg.innerHTML = '<div class="fontial-bg-inner"></div>';
+      document.body.prepend(bg);
+    }
+    const inner = bg.firstElementChild;
+    const b = S.bg;
+    let image = "none", color = "#000", size = "cover", anim = "none";
+    if (b.type === "color") color = safeColor(b.color, "#000");
+    if (b.type === "gradient") {
+      image = `linear-gradient(${clamp(b.gradAngle, 0, 360)}deg, ${safeColor(b.gradFrom, "#000")}, ${safeColor(b.gradTo, "#000")})`;
+      if (b.animate) { size = "300% 300%"; anim = "fontial-pan 18s ease infinite"; }
+    }
+    if (b.type === "image") image = cssUrl(b.imageUrl) || "none";
+    if (b.type === "upload") image = cssUrl(bgImage) || "none";
+    const blur = clamp(b.blur, 0, 40);
+    Object.assign(inner.style, {
+      backgroundColor: color,
+      backgroundImage: image,
+      backgroundSize: size,
+      animation: anim,
+      filter: blur ? `blur(${blur}px)` : "none",
+      inset: blur ? `-${blur * 2}px` : "0"
+    });
+    bg.style.setProperty("--fontial-dim", String(clamp(b.dim, 0, 95) / 100));
+  }
+
+  // ---------- section detection ----------
+  function homeRoot() {
+    return $("#HomeContainer") || $(".home-container") || $("#place-list") ||
+      $('[data-testid="home-page"]') || $("#container-main > .content") || $("#container-main") || $("main");
+  }
+
+  function headingKey(h) {
+    let t = (h.textContent || "").replace(/\s+/g, " ").trim();
+    t = t.replace(/\bSee All\b.*$/i, "").replace(/\(\s*[\d,]+\s*\)\s*$/, "").replace(/[\s:›>→]+$/, "").trim();
+    return t.slice(0, 60);
+  }
+
+  function detectSections() {
+    const root = homeRoot();
+    if (!root) return [];
+    const bad = ".game-card, .game-card-container, .game-tile, li, [class*='card-name'], [class*='tile-name']";
+    const pick = (sel) => [...root.querySelectorAll(sel)].filter((h) => !isOurs(h) && !h.closest(bad) && headingKey(h));
+    let heads = pick("h2");
+    if (!heads.length) heads = pick("h3");
+
+    const found = [];
+    const seen = new Map();
+    for (const h of heads) {
+      let el = h;
+      while (el.parentElement && el.parentElement !== root && el.parentElement !== document.body) {
+        const parent = el.parentElement;
+        let count = 0;
+        for (const o of heads) if (parent.contains(o) && ++count > 1) break;
+        if (count > 1) break;
+        el = parent;
+      }
+      if (found.some((f) => f.el === el)) continue;
+      let key = headingKey(h);
+      const n = (seen.get(key) || 0) + 1;
+      seen.set(key, n);
+      if (n > 1) key = `${key} #${n}`;
+      found.push({ key, el });
+    }
+    return found;
+  }
+
+  const friendsRe = /^(friends|connections)\b/i;
+  const isHidden = (key) => S.sections.hidden.includes(key) || (S.layout.hideFriends && friendsRe.test(key));
+
+  function effectiveOrder(list) {
+    const ord = S.sections.order || [];
+    return list
+      .map((s, i) => ({ ...s, o: ord.includes(s.key) ? ord.indexOf(s.key) : 1000 + i }))
+      .sort((a, b) => a.o - b.o);
+  }
+
+  function setAttr(el, name, val) {
+    if (val == null) { if (el.hasAttribute(name)) el.removeAttribute(name); }
+    else if (el.getAttribute(name) !== val) el.setAttribute(name, val);
+  }
+
+  function applySections() {
+    const home = S.enabled && isHome();
+    // clear old marks
+    document.querySelectorAll("[data-fontial-key]").forEach((el) => {
+      if (!home || !sections.some((s) => s.el === el)) {
+        el.classList.remove("fontial-section");
+        setAttr(el, "data-fontial-key", null);
+        setAttr(el, "data-fontial-hidden", null);
+        el.style.order = "";
+        el.querySelector(":scope > .fontial-toolbar")?.remove();
+      }
+    });
+    document.querySelectorAll(".fontial-flex-parent").forEach((p) => {
+      if (!home || !(S.sections.order || []).length) p.classList.remove("fontial-flex-parent");
+    });
+    if (!home) return;
+
+    const ordered = effectiveOrder(sections);
+    const useOrder = (S.sections.order || []).length > 0;
+    ordered.forEach((s, i) => {
+      const el = s.el;
+      if (!el.classList.contains("fontial-section")) el.classList.add("fontial-section");
+      setAttr(el, "data-fontial-key", s.key);
+      setAttr(el, "data-fontial-hidden", isHidden(s.key) ? "1" : null);
+      const o = useOrder ? String(i + 1) : "";
+      if (el.style.order !== o) el.style.order = o;
+      if (useOrder && el.parentElement && !el.parentElement.classList.contains("fontial-flex-parent")) {
+        el.parentElement.classList.add("fontial-flex-parent");
+      }
+      // edit toolbar
+      let bar = el.querySelector(":scope > .fontial-toolbar");
+      if (editing) {
+        if (!bar) {
+          bar = document.createElement("div");
+          bar.className = "fontial-toolbar";
+          bar.innerHTML =
+            '<span class="ft-name"></span>' +
+            '<button data-act="up" title="Move up">▲</button>' +
+            '<button data-act="down" title="Move down">▼</button>' +
+            '<button data-act="toggle" class="ft-eye"></button>';
+          el.appendChild(bar);
+        }
+        bar.dataset.key = s.key;
+        const nm = bar.querySelector(".ft-name");
+        if (nm.textContent !== s.key) nm.textContent = s.key;
+        const eye = bar.querySelector(".ft-eye");
+        const label = isHidden(s.key) ? "Show" : "Hide";
+        if (eye.textContent !== label) eye.textContent = label;
+      } else if (bar) {
+        bar.remove();
+      }
+    });
+  }
+
+  function reportDetected() {
+    if (!isHome()) return;
+    const keys = sections.map((s) => s.key);
+    const json = JSON.stringify(keys);
+    if (json === lastDetected || !keys.length) return;
+    lastDetected = json;
+    F.storageSet({ [F.DETECTED_KEY]: { keys, at: Date.now() } });
+  }
+
+  // ---------- widget ----------
+  function userName() {
+    const m = $('meta[name="user-data"]');
+    return (m && (m.getAttribute("data-displayname") || m.getAttribute("data-name"))) || "friend";
+  }
+  function timeGreeting() {
+    const h = new Date().getHours();
+    if (h >= 5 && h < 12) return "Good morning";
+    if (h >= 12 && h < 17) return "Good afternoon";
+    if (h >= 17 && h < 22) return "Good evening";
+    return "Good night";
+  }
+  const fill = (t) => String(t || "")
+    .replace(/\{name\}/gi, userName())
+    .replace(/\{greeting\}/gi, timeGreeting())
+    .replace(/\{day\}/gi, new Date().toLocaleDateString(undefined, { weekday: "long" }));
+
+  function parseLinks(text) {
+    return String(text || "").split("\n").map((line) => {
+      const i = line.indexOf("|");
+      if (i < 0) return null;
+      const label = line.slice(0, i).trim();
+      const url = line.slice(i + 1).trim();
+      if (!label || !/^https?:\/\//i.test(url)) return null;
+      return { label, url };
+    }).filter(Boolean).slice(0, 16);
+  }
+
+  function setText(el, t) { if (el && el.textContent !== t) el.textContent = t; }
+  function show(el, on) { if (el) el.hidden = !on; }
+
+  function ensureWidget() {
+    let w = document.getElementById("fontial-widget");
+    const G = S.greeting, Lk = S.links, N = S.notes;
+    const want = S.enabled && isHome() && (G.enabled || Lk.enabled || N.enabled || G.showClock);
+    if (!want) { w && w.remove(); return; }
+    const root = homeRoot();
+    if (!root || root === document.body) return;
+    if (!w) {
+      w = document.createElement("div");
+      w.id = "fontial-widget";
+      w.innerHTML =
+        '<div class="fw-main"><div class="fw-greet"></div><div class="fw-sub"></div><div class="fw-links"></div></div>' +
+        '<div class="fw-side"><div class="fw-clock"><div class="fw-time"></div><div class="fw-date"></div></div>' +
+        '<textarea class="fw-notes" placeholder="Notes, to-dos, game codes…" spellcheck="false"></textarea></div>';
+      w.querySelector(".fw-notes").addEventListener("input", (e) => {
+        S.notes.text = e.target.value;
+        clearTimeout(notesTimer);
+        notesTimer = setTimeout(() => F.save(S), 400);
+      });
+    }
+    // keep it right above the homepage content
+    const inside = root.id === "container-main" || root.matches("#container-main > .content, main");
+    if (inside) { if (root.firstElementChild !== w) root.prepend(w); }
+    else if (root.previousElementSibling !== w) root.before(w);
+
+    show(w.querySelector(".fw-greet"), G.enabled);
+    show(w.querySelector(".fw-sub"), G.enabled && !!G.subtitle);
+    setText(w.querySelector(".fw-greet"), fill(G.text));
+    setText(w.querySelector(".fw-sub"), fill(G.subtitle));
+
+    const linksEl = w.querySelector(".fw-links");
+    const links = Lk.enabled ? parseLinks(Lk.list) : [];
+    const sig = JSON.stringify(links);
+    if (linksEl.dataset.sig !== sig) {
+      linksEl.dataset.sig = sig;
+      linksEl.replaceChildren(...links.map((l) => {
+        const a = document.createElement("a");
+        a.href = l.url;
+        a.textContent = l.label;
+        a.rel = "noopener";
+        return a;
+      }));
+    }
+    show(linksEl, links.length > 0);
+
+    show(w.querySelector(".fw-clock"), G.showClock || G.showDate);
+    show(w.querySelector(".fw-time"), G.showClock);
+    show(w.querySelector(".fw-date"), G.showDate);
+    const notes = w.querySelector(".fw-notes");
+    show(notes, N.enabled);
+    if (document.activeElement !== notes && notes.value !== (N.text || "")) notes.value = N.text || "";
+    show(w.querySelector(".fw-side"), G.showClock || G.showDate || N.enabled);
+    tick();
+  }
+
+  function tick() {
+    const w = document.getElementById("fontial-widget");
+    if (!w) return;
+    const now = new Date();
+    const G = S.greeting;
+    setText(w.querySelector(".fw-time"), now.toLocaleTimeString(undefined, {
+      hour: "numeric", minute: "2-digit", second: G.seconds ? "2-digit" : undefined, hour12: !!G.hour12
+    }));
+    setText(w.querySelector(".fw-date"), now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }));
+  }
+
+  // ---------- edit mode ----------
+  function ensureEditUi() {
+    const home = S.enabled && isHome();
+    let fab = document.getElementById("fontial-fab");
+    if (!home || !S.showEditButton || !document.body) { fab && fab.remove(); }
+    else if (!fab) {
+      fab = document.createElement("button");
+      fab.id = "fontial-fab";
+      fab.type = "button";
+      fab.title = "Customize homepage layout (Fontial)";
+      fab.innerHTML = '<span class="ff-icon">✎</span><span class="ff-label">Customize</span>';
+      document.body.appendChild(fab);
+    }
+    let bar = document.getElementById("fontial-editbar");
+    if (home && editing && document.body) {
+      if (!bar) {
+        bar = document.createElement("div");
+        bar.id = "fontial-editbar";
+        bar.innerHTML =
+          '<span><b>Edit mode</b> — use ▲ ▼ to reorder sections and Hide / Show to toggle them.</span>' +
+          '<button data-act="reset">Reset layout</button><button data-act="done" class="fe-done">Done</button>';
+        document.body.appendChild(bar);
+      }
+    } else if (bar) bar.remove();
+    html.classList.toggle("fontial-editing", home && editing);
+  }
+
+  function moveSection(key, dir) {
+    const ordered = effectiveOrder(sections);
+    const idx = ordered.findIndex((s) => s.key === key);
+    if (idx < 0) return;
+    const parent = ordered[idx].el.parentElement;
+    let j = idx + dir;
+    while (j >= 0 && j < ordered.length && ordered[j].el.parentElement !== parent) j += dir;
+    if (j < 0 || j >= ordered.length) return;
+    const keys = ordered.map((s) => s.key);
+    [keys[idx], keys[j]] = [keys[j], keys[idx]];
+    // keep any remembered keys for sections not currently on the page
+    const extra = (S.sections.order || []).filter((k) => !keys.includes(k));
+    S.sections.order = keys.concat(extra);
+    commit();
+  }
+
+  function toggleSection(key) {
+    if (S.layout.hideFriends && friendsRe.test(key)) {
+      S.layout.hideFriends = false;
+    } else if (S.sections.hidden.includes(key)) {
+      S.sections.hidden = S.sections.hidden.filter((k) => k !== key);
+    } else {
+      S.sections.hidden = S.sections.hidden.concat(key);
+    }
+    commit();
+  }
+
+  function commit() {
+    applyAll();
+    F.save(S);
+  }
+
+  document.addEventListener("click", (e) => {
+    const t = e.target instanceof Element ? e.target : null;
+    if (!t) return;
+    if (t.closest("#fontial-fab")) {
+      e.preventDefault();
+      editing = !editing;
+      applyAll();
+      return;
+    }
+    const btn = t.closest(".fontial-toolbar button, #fontial-editbar button");
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const act = btn.dataset.act;
+    const key = btn.closest(".fontial-toolbar")?.dataset.key;
+    if (act === "up") moveSection(key, -1);
+    else if (act === "down") moveSection(key, 1);
+    else if (act === "toggle") toggleSection(key);
+    else if (act === "reset") { S.sections.order = []; S.sections.hidden = []; S.layout.hideFriends = false; commit(); }
+    else if (act === "done") { editing = false; applyAll(); }
+  }, true);
+
+  // ---------- main ----------
+  function applyAll() {
+    const home = isHome();
+    html.classList.toggle("fontial-on", !!S.enabled);
+    html.classList.toggle("fontial-home", home);
+    html.classList.toggle("fontial-theme", !!S.enabled && (S.scope === "site" || home));
+    if (!home) editing = false;
+
+    const css = S.enabled ? buildCss() : "";
+    const styleEl = ensureStyle();
+    if (styleEl.textContent !== css) styleEl.textContent = css;
+    ensureGoogleFont();
+    if (!document.body) return;
+    ensureBackground();
+
+    sections = S.enabled && home ? detectSections() : [];
+    applySections();
+    reportDetected();
+    ensureWidget();
+    ensureEditUi();
+  }
+
+  let scanTimer = null;
+  function scheduleScan() {
+    if (scanTimer) return;
+    scanTimer = setTimeout(() => { scanTimer = null; applyAll(); }, 250);
+  }
+
+  const observer = new MutationObserver((records) => {
+    for (const r of records) {
+      if (isOurs(r.target)) continue;
+      const nodes = [...r.addedNodes, ...r.removedNodes];
+      if (nodes.length && nodes.every((n) => isOurs(n) || (n.nodeType === 1 && /^fontial-/.test(n.id || "")))) continue;
+      scheduleScan();
+      return;
+    }
+  });
+
+  async function init() {
+    S = await F.load();
+    const d = await F.storageGet([F.IMG_KEY]);
+    bgImage = d[F.IMG_KEY] || "";
+    applyAll();
+    observer.observe(html, { childList: true, subtree: true });
+  }
+
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== "local") return;
+    let dirty = false;
+    if (changes[F.KEY]) {
+      S = F.merge(F.clone(F.DEFAULTS), changes[F.KEY].newValue || {});
+      dirty = true;
+    }
+    if (changes[F.IMG_KEY]) {
+      bgImage = changes[F.IMG_KEY].newValue || "";
+      dirty = true;
+    }
+    if (dirty) applyAll();
+  });
+
+  document.addEventListener("DOMContentLoaded", applyAll);
+  setInterval(() => {
+    tick();
+    if (location.pathname !== lastPath) { lastPath = location.pathname; applyAll(); }
+  }, 1000);
+
+  init();
+})();
