@@ -391,6 +391,63 @@
     }
   });
 
+  // ---------- updates ----------
+  // Fontial is loaded unpacked, so the browser can't update it. Instead we check GitHub for a
+  // newer version, offer the zip, and reload the extension once the new files are in place.
+  const REPO = "Snakes1354/Fontial";
+  const MANIFEST_URL = `https://raw.githubusercontent.com/${REPO}/HEAD/extension/manifest.json`;
+  const ZIP_URL = `https://github.com/${REPO}/raw/HEAD/fontial-extension.zip`;
+  const UPDATE_KEY = "fontial_update";
+  const CHECK_EVERY = 6 * 60 * 60 * 1000;
+  const current = chrome.runtime.getManifest().version;
+
+  function newer(a, b) {
+    const pa = String(a).split(".").map(Number), pb = String(b).split(".").map(Number);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+      const x = pa[i] || 0, y = pb[i] || 0;
+      if (x !== y) return x > y;
+    }
+    return false;
+  }
+
+  function showUpdate(latest) {
+    const has = latest && newer(latest, current);
+    $("#updateBanner").hidden = !has;
+    try { chrome.action.setBadgeText({ text: has ? "NEW" : "" }); } catch (e) {}
+    try { chrome.action.setBadgeBackgroundColor({ color: "#eab308" }); } catch (e) {}
+    if (!has) return;
+    $("#updateTitle").textContent = `Fontial ${latest} is out (you have ${current})`;
+    $("#updateHow").textContent = "Download it, unzip it over your Fontial folder (replace the files), then click Reload Fontial. Your settings are kept.";
+    $("#updateDownload").href = ZIP_URL;
+  }
+
+  async function checkForUpdate(force) {
+    const d = await F.storageGet([UPDATE_KEY]);
+    const cached = d[UPDATE_KEY] || {};
+    if (!force && cached.at && Date.now() - cached.at < CHECK_EVERY) { showUpdate(cached.latest); return cached.latest; }
+    try {
+      const res = await fetch(MANIFEST_URL + "?t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) throw new Error(res.status);
+      const latest = (await res.json()).version;
+      chrome.storage.local.set({ [UPDATE_KEY]: { at: Date.now(), latest } });
+      showUpdate(latest);
+      return latest;
+    } catch (e) {
+      showUpdate(cached.latest);
+      return null;
+    }
+  }
+
+  $("#version").textContent = current;
+  $("#updateCheck").addEventListener("click", async () => {
+    status("Checking for updates…");
+    const latest = await checkForUpdate(true);
+    if (latest == null) status("Couldn't reach GitHub");
+    else status(newer(latest, current) ? `Fontial ${latest} is available` : "You have the newest version ✓");
+  });
+  $("#updateReload").addEventListener("click", () => chrome.runtime.reload());
+  checkForUpdate(false);
+
   (async () => {
     S = await F.load();
     const d = await F.storageGet([F.DETECTED_KEY, F.IMG_KEY, F.PROFILES_KEY]);

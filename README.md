@@ -37,6 +37,15 @@ If it says **"Load unpacked failed"** or **"Manifest file is missing"**, you pic
 2. Click **Load Temporary Add-on…** and pick `manifest.json` from the unzipped folder.
    (Firefox removes temporary add-ons when it restarts.)
 
+## Updating
+
+Browsers can't update extensions that are loaded unpacked, so Fontial checks this repo itself (when you open the popup, at most every 6 hours). When there's a new version the toolbar icon shows **NEW** and the popup has a banner:
+
+1. Click **Download** and unzip it over your existing Fontial folder, replacing the files.
+2. Click **Reload Fontial** in the popup (or the ↻ button on `chrome://extensions`).
+
+Your settings and saved themes are kept. **Check for updates** at the bottom of the popup checks straight away.
+
 ## Using it
 
 - **Popup** (toolbar icon): every setting, applied as you change it.

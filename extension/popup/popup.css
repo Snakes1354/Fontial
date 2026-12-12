@@ -142,3 +142,14 @@ footer { display: flex; justify-content: space-between; padding: 8px 16px; borde
 .profile button.del:hover { color: #ff6b6b; }
 .pin-thumb { width: 26px; height: 26px; border-radius: 6px; flex: none; background: #262a45 center/cover no-repeat; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px; }
 kbd { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font: 11px ui-monospace, monospace; }
+
+/* update banner */
+.update-banner { display: flex; gap: 10px; align-items: center; justify-content: space-between;
+  margin: 0 16px 10px; padding: 10px 12px; border-radius: 10px;
+  background: rgba(250, 204, 21, .14); border: 1px solid rgba(250, 204, 21, .45); }
+.update-banner[hidden] { display: none; }
+.update-banner small { opacity: .8; }
+.update-actions { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+.update-actions .btn { text-align: center; text-decoration: none; }
+.linkish { background: none; border: 0; padding: 0; color: inherit; opacity: .7; font: inherit; cursor: pointer; }
+.linkish:hover { opacity: 1; text-decoration: underline; }
