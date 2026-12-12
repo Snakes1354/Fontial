@@ -86,6 +86,30 @@
       shine: true        // specular edge highlight
     },
 
+    // Animated background effects
+    effects: {
+      type: "none",   // none | snow | stars | bubbles | fireflies | confetti | sakura
+      density: 50,    // 10–100
+      speed: 100,     // % of normal
+      front: false    // draw over the page instead of behind it
+    },
+
+    // Pinned favourite games (shown under the greeting)
+    pins: {
+      enabled: true,
+      showPinButtons: true,
+      list: []        // [{ id, name, thumb }]
+    },
+
+    // Streamer mode: blur personal info
+    streamer: {
+      enabled: false,
+      robux: true,
+      names: true,
+      friends: true,
+      hotkey: true    // Alt+Shift+S toggles it on roblox.com
+    },
+
     showEditButton: true,
     customCss: ""
   };
@@ -183,7 +207,57 @@
     o[keys[keys.length - 1]] = value;
   }
 
+  // A "look" is everything visual: it leaves out your layout, pins, notes and privacy settings.
+  const NOT_LOOK = ["enabled", "sections", "notes", "pins", "streamer"];
+  function lookOf(settings) {
+    const look = clone(settings);
+    for (const k of NOT_LOOK) delete look[k];
+    return look;
+  }
+  function applyLook(settings, look) {
+    const clean = clone(look || {});
+    for (const k of NOT_LOOK) delete clean[k];
+    return merge(settings, clean);
+  }
+
+  // Share codes: compressed, URL-safe text such as "FONTIAL-..."
+  const b64u = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const unb64u = (str) => Uint8Array.from(atob(str.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+  async function pipe(bytes, stream) {
+    const out = new Response(new Blob([bytes]).stream().pipeThrough(stream));
+    return new Uint8Array(await out.arrayBuffer());
+  }
+  async function encodeLook(settings) {
+    const look = lookOf(settings);
+    if (look.bg && look.bg.type === "upload") look.bg.type = "gradient"; // uploaded pictures are too big to share
+    const bytes = new TextEncoder().encode(JSON.stringify({ v: 1, look: diff(look, lookOf(DEFAULTS)) || {} }));
+    return "FONTIAL-" + b64u(await pipe(bytes, new CompressionStream("deflate-raw")));
+  }
+  // only keep values that differ from the defaults, so codes stay short
+  function diff(obj, base) {
+    if (isObj(obj) && isObj(base)) {
+      const out = {};
+      for (const k of Object.keys(obj)) {
+        const d = diff(obj[k], base[k]);
+        if (d !== undefined) out[k] = d;
+      }
+      return Object.keys(out).length ? out : undefined;
+    }
+    return JSON.stringify(obj) === JSON.stringify(base) ? undefined : obj;
+  }
+
+  async function decodeLook(code) {
+    const m = /FONTIAL-([A-Za-z0-9_-]+)/.exec(String(code || "").replace(/\s+/g, ""));
+    if (!m) throw new Error("That isn't a Fontial theme code");
+    const json = new TextDecoder().decode(await pipe(unb64u(m[1]), new DecompressionStream("deflate-raw")));
+    const data = JSON.parse(json);
+    if (!data || typeof data.look !== "object") throw new Error("That theme code is damaged");
+    // a code describes a whole look, so anything it leaves out goes back to the default
+    return merge(lookOf(DEFAULTS), data.look);
+  }
+
   const KEY = "fontial_settings";
+  const PROFILES_KEY = "fontial_profiles";
   const IMG_KEY = "fontial_bgImage";
   const DETECTED_KEY = "fontial_detected";
 
@@ -197,7 +271,8 @@
   const save = (settings) => storageSet({ [KEY]: settings });
 
   globalThis.FONTIAL = {
-    DEFAULTS, PRESETS, FONTS, KEY, IMG_KEY, DETECTED_KEY,
+    DEFAULTS, PRESETS, FONTS, KEY, IMG_KEY, DETECTED_KEY, PROFILES_KEY,
+    lookOf, applyLook, encodeLook, decodeLook,
     merge, clone, getPath, setPath, load, save, storageGet, storageSet
   };
 })();

@@ -40,7 +40,7 @@
 
   const isOurs = (node) =>
     node && node.nodeType === 1
-      ? !!node.closest("#fontial-widget, #fontial-bg, #fontial-fab, #fontial-editbar, #fontial-style, #fontial-gfont, #fontial-glass-svg, .fontial-toolbar")
+      ? !!node.closest("#fontial-widget, #fontial-bg, #fontial-fab, #fontial-editbar, #fontial-style, #fontial-gfont, #fontial-glass-svg, .fontial-toolbar, .fontial-ui")
       : !!(node && node.parentElement && isOurs(node.parentElement));
 
   // ---------- CSS ----------
@@ -363,6 +363,7 @@
   // ---------- widget ----------
   function userName() {
     const m = $('meta[name="user-data"]');
+    if (S.streamer && S.streamer.enabled && S.streamer.names) return "Player";
     return (m && (m.getAttribute("data-displayname") || m.getAttribute("data-name"))) || "friend";
   }
   function timeGreeting() {
@@ -394,7 +395,8 @@
   function ensureWidget() {
     let w = document.getElementById("fontial-widget");
     const G = S.greeting, Lk = S.links, N = S.notes;
-    const want = S.enabled && isHome() && (G.enabled || Lk.enabled || N.enabled || G.showClock);
+    const want = S.enabled && isHome() && (G.enabled || Lk.enabled || N.enabled || G.showClock ||
+      (S.pins && S.pins.enabled && S.pins.list && S.pins.list.length > 0));
     if (!want) { w && w.remove(); return; }
     const root = homeRoot();
     if (!root || root === document.body) return;
@@ -560,6 +562,13 @@
     reportDetected();
     ensureWidget();
     ensureEditUi();
+    if (F.extras) {
+      F.extras.apply(S, {
+        home,
+        theme: html.classList.contains("fontial-theme"),
+        bgEl: document.getElementById("fontial-bg")
+      });
+    }
   }
 
   let scanTimer = null;

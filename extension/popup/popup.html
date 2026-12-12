@@ -15,10 +15,13 @@
         <div class="tag">Roblox homepage customizer</div>
       </div>
     </div>
+    <div class="top-right">
+    <button class="chip" id="streamerChip" title="Streamer mode: blur Robux, usernames and friends (Alt+Shift+S on roblox.com)">📺 Streamer</button>
     <label class="switch" title="Turn Fontial on or off">
       <input type="checkbox" data-path="enabled">
       <span></span>
     </label>
+    </div>
   </header>
 
   <nav class="tabs" role="tablist">
@@ -35,6 +38,24 @@
     <section class="pane active" data-pane="theme">
       <h3>Presets</h3>
       <div class="presets" id="presets"></div>
+
+      <h3>My themes</h3>
+      <div class="profiles" id="profileList"></div>
+      <p class="hint" id="profileEmpty">Save your current look so you can switch back to it any time.</p>
+      <div class="row">
+        <input type="text" id="profileName" placeholder="Name this look, e.g. Christmas" maxlength="30">
+        <button class="btn" id="profileSave">Save current</button>
+      </div>
+
+      <h3>Share a theme</h3>
+      <div class="row btns">
+        <button class="btn" id="shareCopy">Copy my theme code</button>
+      </div>
+      <div class="row">
+        <input type="text" id="shareInput" placeholder="Paste a friend's FONTIAL-… code">
+        <button class="btn" id="shareApply">Apply</button>
+      </div>
+      <p class="hint">Codes share the look only (colours, background, glass, fonts, widgets), not your pins, notes or row layout. Uploaded pictures aren't included; image links are.</p>
 
       <h3>Glass mode</h3>
       <div class="glass-card">
@@ -108,8 +129,26 @@
           </div>
         </div>
       </div>
+      <h3>Animated effects</h3>
+      <div class="row"><label>Effect</label>
+        <select data-path="effects.type">
+          <option value="none">None</option>
+          <option value="snow">❄️ Snow</option>
+          <option value="stars">✨ Twinkling stars</option>
+          <option value="bubbles">🫧 Bubbles</option>
+          <option value="fireflies">🌟 Fireflies</option>
+          <option value="confetti">🎉 Confetti</option>
+          <option value="sakura">🌸 Cherry blossoms</option>
+        </select>
+      </div>
+      <div class="group" data-hide="effects.type=none">
+        <div class="row"><label>Amount</label><input type="range" min="10" max="100" step="5" data-path="effects.density"><output data-for="effects.density"></output></div>
+        <div class="row"><label>Speed</label><input type="range" min="25" max="250" step="25" data-path="effects.speed"><output data-for="effects.speed"></output></div>
+        <div class="row"><label><input type="checkbox" data-path="effects.front"> Show in front of the page</label></div>
+      </div>
+
       <div class="group" data-hide="bg.type=none">
-        <h3>Effects</h3>
+        <h3>Background effects</h3>
         <div class="row"><label>Darken</label><input type="range" min="0" max="90" data-path="bg.dim"><output data-for="bg.dim"></output></div>
         <div class="row"><label>Blur</label><input type="range" min="0" max="30" data-path="bg.blur"><output data-for="bg.blur"></output></div>
       </div>
@@ -117,6 +156,13 @@
 
     <!-- LAYOUT -->
     <section class="pane" data-pane="layout">
+      <h3>Streamer mode</h3>
+      <div class="row"><label><input type="checkbox" data-path="streamer.enabled"> <b>Streamer mode</b> <small>blur personal info</small></label></div>
+      <div class="row"><label><input type="checkbox" data-path="streamer.robux"> Blur Robux balance</label></div>
+      <div class="row"><label><input type="checkbox" data-path="streamer.names"> Blur your username</label></div>
+      <div class="row"><label><input type="checkbox" data-path="streamer.friends"> Blur friends' names</label></div>
+      <div class="row"><label><input type="checkbox" data-path="streamer.hotkey"> <span>Toggle with <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></span></label></div>
+      <h3>Page</h3>
       <div class="row"><label>Page width</label>
         <select data-path="layout.width"><option value="default">Default</option><option value="wide">Wide</option><option value="full">Full width</option></select>
       </div>
@@ -139,6 +185,16 @@
 
     <!-- WIDGETS -->
     <section class="pane" data-pane="widgets">
+      <h3>Pinned games</h3>
+      <div class="row"><label><input type="checkbox" data-path="pins.enabled"> Show pinned games on the homepage</label></div>
+      <div class="row"><label><input type="checkbox" data-path="pins.showPinButtons"> Show ☆ pin button on game cards</label></div>
+      <ul class="sections" id="pinList"></ul>
+      <p class="hint" id="pinEmpty">Hover a game on your homepage and click ☆ to pin it, or paste a game link below.</p>
+      <div class="row">
+        <input type="text" id="pinUrl" placeholder="https://www.roblox.com/games/…">
+        <button class="btn" id="pinAdd">Pin</button>
+      </div>
+
       <h3>Greeting</h3>
       <div class="row"><label><input type="checkbox" data-path="greeting.enabled"> Show greeting</label></div>
       <div class="row col"><label>Title <small>{greeting} {name} {day}</small></label><input type="text" data-path="greeting.text"></div>

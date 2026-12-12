@@ -123,3 +123,22 @@ footer { display: flex; justify-content: space-between; padding: 8px 16px; borde
   border: 1px solid rgba(255,255,255,.16);
   box-shadow: inset 0 1px 1px rgba(255,255,255,.25);
 }
+
+.top-right { display: flex; align-items: center; gap: 10px; }
+.chip {
+  border: 1px solid var(--line); background: var(--panel); color: var(--muted);
+  border-radius: 999px; padding: 5px 10px; font: 600 11px system-ui, sans-serif; cursor: pointer;
+}
+.chip.on { background: #dc2626; border-color: #dc2626; color: #fff; }
+.row > input[type=text] { flex: 1; min-width: 0; }
+.profiles { display: flex; flex-wrap: wrap; gap: 6px; }
+.profile {
+  display: inline-flex; align-items: center; border-radius: 999px; overflow: hidden;
+  border: 1px solid var(--line); background: var(--panel);
+}
+.profile button { background: none; border: 0; color: var(--text); font: 600 12px system-ui, sans-serif; padding: 6px 10px; cursor: pointer; }
+.profile button.apply:hover { background: var(--accent); color: #fff; }
+.profile button.del { color: var(--muted); padding: 6px 9px 6px 4px; }
+.profile button.del:hover { color: #ff6b6b; }
+.pin-thumb { width: 26px; height: 26px; border-radius: 6px; flex: none; background: #262a45 center/cover no-repeat; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px; }
+kbd { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font: 11px ui-monospace, monospace; }

@@ -7,6 +7,11 @@ A browser extension that lets you customise your whole Roblox homepage (roblox.c
 ## What you can change
 
 - **Liquid Glass mode**: iPhone-style glass for the homepage cards, greeting widget, top bar, sidebar and buttons. Choose a clear, light or dark tint, set how frosted it is, and turn the shiny edges and liquid refraction on or off (refraction needs Chrome or Edge). Try it with the **Liquid Glass** preset.
+- **Animated effects**: snow, twinkling stars, bubbles, fireflies, confetti or cherry blossoms, behind or in front of the page
+- **Pinned games**: hover any game on your homepage and click ☆ to pin it to a row under the greeting with a ▶ Play button, or paste a game link in the popup
+- **Streamer mode**: blurs your Robux, username and friends' names. Turn it on from the 📺 button in the popup or press Alt+Shift+S on roblox.com
+- **Saved themes**: save complete looks and switch between them in one click
+- **Share codes**: copy your theme as a short `FONTIAL-…` code that friends can paste to get the same look
 - **Themes**: 8 one-click presets (Liquid Glass, Midnight, Sunset, Ocean, Forest, Candy, Mono, Roblox Default)
 - **Background**: solid colour, gradient (can animate), image from a URL, or **your own uploaded picture**. Darken and blur sliders.
 - **Colours & fonts**: accent colour for buttons and links, text colour, built-in fonts or any **Google Font** by name, content scale
@@ -18,16 +23,18 @@ A browser extension that lets you customise your whole Roblox homepage (roblox.c
 
 ## Install (Chrome, Edge, Brave, Opera)
 
-1. Download **`fontial-extension.zip`** from this repo and unzip it.
+1. Download **`fontial-extension.zip`** from this repo and unzip it. You'll get a folder called `fontial-extension` with `manifest.json` directly inside it.
 2. Go to `chrome://extensions` (in Edge: `edge://extensions`).
 3. Turn on **Developer mode** (top-right toggle).
-4. Click **Load unpacked** and select the unzipped `extension` folder (the one containing `manifest.json`).
+4. Click **Load unpacked** and select the unzipped `fontial-extension` folder. Open the folder itself, not the `.zip`.
+
+If it says **"Load unpacked failed"** or **"Manifest file is missing"**, you picked the wrong folder. Pick the one that has `manifest.json` directly inside it.
 5. Pin Fontial from the puzzle-piece menu, open roblox.com/home, and click the Fontial icon.
 
 ## Install (Firefox)
 
 1. Go to `about:debugging#/runtime/this-firefox`.
-2. Click **Load Temporary Add-on…** and pick `extension/manifest.json`.
+2. Click **Load Temporary Add-on…** and pick `manifest.json` from the unzipped folder.
    (Firefox removes temporary add-ons when it restarts.)
 
 ## Using it
@@ -43,6 +50,7 @@ A browser extension that lets you customise your whole Roblox homepage (roblox.c
 extension/
   manifest.json        Manifest V3
   shared/defaults.js   settings model, presets, storage helpers
+  content/extras.js    animated effects, pinned games, streamer mode
   content/content.js   applies the theme, finds rows, widgets, edit mode
   content/content.css  styles for Fontial's own on-page UI
   popup/               settings UI (also used as the options page)

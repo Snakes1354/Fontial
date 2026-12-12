@@ -2,6 +2,7 @@
   const F = globalThis.FONTIAL;
   let S = F.clone(F.DEFAULTS);
   let detected = [];
+  let profiles = [];
   let saveTimer = null;
 
   const $ = (s) => document.querySelector(s);
@@ -61,6 +62,8 @@
     if (lum > 0.75) ui = "#4f8cff";
     document.documentElement.style.setProperty("--accent", ui);
     renderSections();
+    renderPins();
+    $("#streamerChip").classList.toggle("on", !!S.streamer.enabled);
   }
 
   for (const el of inputs) {
@@ -166,6 +169,123 @@
     render(); save(true);
   });
 
+  // ---------- streamer chip ----------
+  $("#streamerChip").addEventListener("click", () => {
+    S.streamer.enabled = !S.streamer.enabled;
+    render(); save(true);
+    status(S.streamer.enabled ? "Streamer mode on" : "Streamer mode off");
+  });
+
+  // ---------- pinned games ----------
+  function renderPins() {
+    const list = S.pins.list || [];
+    $("#pinEmpty").hidden = list.length > 0;
+    $("#pinList").replaceChildren(...list.map((p, i) => {
+      const li = document.createElement("li");
+      const th = document.createElement("span");
+      th.className = "pin-thumb";
+      if (p.thumb && /^https:\/\//.test(p.thumb)) th.style.backgroundImage = `url("${p.thumb.replace(/["\\]/g, encodeURIComponent)}")`;
+      else th.textContent = (p.name || "?").charAt(0).toUpperCase();
+      const nm = document.createElement("span");
+      nm.className = "nm";
+      nm.textContent = p.name;
+      nm.title = p.name;
+      const mk = (txt, title, fn, disabled) => {
+        const b = document.createElement("button");
+        b.textContent = txt; b.title = title; b.disabled = !!disabled;
+        b.addEventListener("click", fn);
+        return b;
+      };
+      const move = (d) => () => {
+        const l = list.slice();
+        [l[i], l[i + d]] = [l[i + d], l[i]];
+        S.pins.list = l; render(); save(true);
+      };
+      li.append(th, nm,
+        mk("▲", "Move up", move(-1), i === 0),
+        mk("▼", "Move down", move(1), i === list.length - 1),
+        mk("✕", "Unpin", () => { S.pins.list = list.filter((_, j) => j !== i); render(); save(true); }));
+      return li;
+    }));
+  }
+
+  $("#pinAdd").addEventListener("click", () => {
+    const raw = $("#pinUrl").value.trim();
+    const m = /roblox\.com\/(?:[a-z]{2}(?:-[a-z]{2,4})?\/)?games\/(\d+)(?:\/([^/?#]+))?/i.exec(raw) || /^(\d{3,})$/.exec(raw);
+    if (!m) { status("Paste a roblox.com/games/… link"); return; }
+    const id = m[1];
+    if ((S.pins.list || []).some((p) => String(p.id) === id)) { status("Already pinned"); return; }
+    let name = m[2] ? decodeURIComponent(m[2]).replace(/-/g, " ") : `Game ${id}`;
+    S.pins.list = (S.pins.list || []).concat({ id, name: name.slice(0, 60), thumb: "" }).slice(0, 24);
+    $("#pinUrl").value = "";
+    render(); save(true);
+    status(`Pinned “${name}” ✓`);
+  });
+
+  // ---------- saved themes (profiles) ----------
+  function renderProfiles() {
+    $("#profileEmpty").hidden = profiles.length > 0;
+    $("#profileList").replaceChildren(...profiles.map((p, i) => {
+      const wrap = document.createElement("span");
+      wrap.className = "profile";
+      const apply = document.createElement("button");
+      apply.className = "apply";
+      apply.textContent = p.name;
+      apply.title = `Switch to “${p.name}”`;
+      apply.addEventListener("click", async () => {
+        S = F.applyLook(S, p.look);
+        if (p.image) await F.storageSet({ [F.IMG_KEY]: p.image });
+        showThumb(p.image || (await F.storageGet([F.IMG_KEY]))[F.IMG_KEY] || "");
+        render(); save(true);
+        status(`Switched to “${p.name}”`);
+      });
+      const del = document.createElement("button");
+      del.className = "del";
+      del.textContent = "✕";
+      del.title = "Delete this saved theme";
+      del.addEventListener("click", async () => {
+        if (!confirm(`Delete “${p.name}”?`)) return;
+        profiles = profiles.filter((_, j) => j !== i);
+        await F.storageSet({ [F.PROFILES_KEY]: profiles });
+        renderProfiles();
+      });
+      wrap.append(apply, del);
+      return wrap;
+    }));
+  }
+
+  $("#profileSave").addEventListener("click", async () => {
+    const name = $("#profileName").value.trim() || `Theme ${profiles.length + 1}`;
+    const entry = { name, look: F.lookOf(S) };
+    if (S.bg.type === "upload") entry.image = (await F.storageGet([F.IMG_KEY]))[F.IMG_KEY] || "";
+    const at = profiles.findIndex((p) => p.name.toLowerCase() === name.toLowerCase());
+    if (at >= 0) profiles[at] = entry; else profiles.push(entry);
+    await F.storageSet({ [F.PROFILES_KEY]: profiles });
+    $("#profileName").value = "";
+    renderProfiles();
+    status(at >= 0 ? `Updated “${name}” ✓` : `Saved “${name}” ✓`);
+  });
+
+  // ---------- share codes ----------
+  $("#shareCopy").addEventListener("click", async () => {
+    try {
+      const code = await F.encodeLook(S);
+      try { await navigator.clipboard.writeText(code); status("Theme code copied ✓"); }
+      catch { $("#shareInput").value = code; $("#shareInput").select(); status("Copy the code from the box"); }
+      if (S.bg.type === "upload") status("Copied ✓ (your uploaded picture isn't included)");
+    } catch (err) { status("Couldn't make a code: " + err.message); }
+  });
+
+  $("#shareApply").addEventListener("click", async () => {
+    try {
+      const look = await F.decodeLook($("#shareInput").value);
+      S = F.applyLook(S, look);
+      $("#shareInput").value = "";
+      render(); save(true);
+      status("Theme applied ✓");
+    } catch (err) { status(err.message); }
+  });
+
   // ---------- background upload ----------
   function showThumb(data) {
     const t = $("#uploadThumb");
@@ -261,6 +381,10 @@
       S = F.merge(F.clone(F.DEFAULTS), changes[F.KEY].newValue || {});
       render();
     }
+    if (changes[F.PROFILES_KEY]) {
+      profiles = changes[F.PROFILES_KEY].newValue || [];
+      renderProfiles();
+    }
     if (changes[F.DETECTED_KEY]) {
       detected = (changes[F.DETECTED_KEY].newValue || {}).keys || [];
       renderSections();
@@ -269,7 +393,9 @@
 
   (async () => {
     S = await F.load();
-    const d = await F.storageGet([F.DETECTED_KEY, F.IMG_KEY]);
+    const d = await F.storageGet([F.DETECTED_KEY, F.IMG_KEY, F.PROFILES_KEY]);
+    profiles = Array.isArray(d[F.PROFILES_KEY]) ? d[F.PROFILES_KEY] : [];
+    renderProfiles();
     detected = (d[F.DETECTED_KEY] || {}).keys || [];
     showThumb(d[F.IMG_KEY] || "");
     render();
