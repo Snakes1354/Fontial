@@ -290,3 +290,105 @@ html.fs-friends :is(.friends-carousel-display-name, .friend-name, .friends-carou
   pointer-events: none;
   box-shadow: 0 4px 14px rgba(0, 0, 0, .3);
 }
+
+/* ---------- widget row order ---------- */
+#fontial-widget .fw-main { order: 0; }
+#fontial-widget .fw-side { order: 1; }
+#fontial-widget .fw-pins { order: 10; }
+#fontial-widget .fw-friends { order: 11; flex: 1 1 100%; min-width: 0; }
+
+/* ---------- friends online ---------- */
+#fontial-widget .fw-friends-track { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: thin; }
+#fontial-widget .fw-friend {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 260px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .08);
+  border: 1px solid rgba(255, 255, 255, .12);
+}
+#fontial-widget .fw-friend-av {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .15) center/cover no-repeat;
+}
+#fontial-widget .fw-friend-av::after {
+  content: "";
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid rgba(20, 20, 30, .9);
+  background: #3ee08f;
+}
+#fontial-widget .fw-friend-av.s2::after { background: #3fa7ff; }
+#fontial-widget .fw-friend-av.s3::after { background: #ff9f43; }
+#fontial-widget .fw-friend-info { min-width: 0; }
+#fontial-widget .fw-friend-name { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; color: inherit; }
+#fontial-widget .fw-friend-where { font-size: 11px; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; color: inherit; }
+#fontial-widget .fw-friend-join {
+  flex: none;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff !important;
+  text-decoration: none !important;
+  background: var(--fontial-accent, #00a2ff);
+}
+html.fontial-glass #fontial-widget .fw-friend-join { background: rgba(255, 255, 255, .22); border: 1px solid rgba(255, 255, 255, .4); }
+#fontial-widget .fw-friends-empty { font-size: 13px; opacity: .7; padding: 4px 2px; }
+#fontial-widget .fw-friends-more { align-self: center; font-size: 12px; font-weight: 700; color: inherit !important; opacity: .8; padding: 0 8px; white-space: nowrap; }
+html.fs-friends #fontial-widget .fw-friend-name, html.fs-friends #fontial-widget .fw-friend-av { filter: blur(6px) !important; }
+
+/* ---------- playtime ---------- */
+#fontial-widget .fw-playtime { margin-top: 8px; font-size: 12px; font-weight: 600; opacity: .85; color: inherit; white-space: nowrap; }
+
+/* ---------- grid layout ---------- */
+html.fontial-grid-on .fontial-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(var(--fontial-tile, 160px), 1fr)) !important;
+  gap: 14px !important;
+  width: auto !important;
+  max-width: none !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+  transform: none !important;
+  position: static !important;
+  left: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html.fontial-grid-on .fontial-grid > .fontial-grid-item {
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  margin: 0 !important;
+  float: none !important;
+  flex: none !important;
+}
+html.fontial-grid-on .fontial-grid-item :is(img, .game-card-thumb-container, .game-card-thumb, .thumbnail-2d-container, .game-card-link, .game-card-container) {
+  width: 100% !important;
+  max-width: none !important;
+}
+html.fontial-grid-on .fontial-grid-item img { height: auto !important; }
+html.fontial-grid-on .fontial-grid-wrap {
+  overflow: visible !important;
+  height: auto !important;
+  max-height: none !important;
+  transform: none !important;
+  width: auto !important;
+  max-width: none !important;
+}
+html.fontial-grid-on .fontial-section :is(.scroller, [class*="scroll-arrow"], [class*="scroller-"], [class*="carousel-btn"], [class*="ScrollButton"], [class*="scroll-button"], button[aria-label*="croll"], button[aria-label="Next"], button[aria-label="Previous"]) {
+  display: none !important;
+}

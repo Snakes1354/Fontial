@@ -10,6 +10,11 @@ A browser extension that lets you customise your whole Roblox homepage (roblox.c
 - **Animated effects**: snow, twinkling stars, bubbles, fireflies, confetti or cherry blossoms, behind or in front of the page
 - **Pinned games**: hover any game on your homepage and click ☆ to pin it to a row under the greeting with a ▶ Play button, or paste a game link in the popup
 - **Streamer mode**: blurs your Robux, username and friends' names. Turn it on from the 📺 button in the popup or press Alt+Shift+S on roblox.com
+- **🎲 Surprise me**: one click makes a random theme (colours, gradient, glass, font, effect). Keep clicking until you like one.
+- **Friends online**: friends who are online or in a game appear under the greeting, with a Join button
+- **Playtime tracker**: how long you've played today and this week, a 7-day chart in the popup, and optional break reminders
+- **Grid layout**: show game rows as a wrapping grid instead of sideways carousels, with tile size and games-per-row options
+- **Setup guide**: a three-step welcome page opens when you first install. Run it again from More in the popup.
 - **Saved themes**: save complete looks and switch between them in one click
 - **Share codes**: copy your theme as a short `FONTIAL-…` code that friends can paste to get the same look
 - **Themes**: 8 one-click presets (Liquid Glass, Midnight, Sunset, Ocean, Forest, Candy, Mono, Roblox Default)
@@ -37,6 +42,15 @@ If it says **"Load unpacked failed"** or **"Manifest file is missing"**, you pic
 2. Click **Load Temporary Add-on…** and pick `manifest.json` from the unzipped folder.
    (Firefox removes temporary add-ons when it restarts.)
 
+## Permissions
+
+- **Storage / unlimited storage**: your settings, uploaded backgrounds, saved themes and playtime
+- **roblox.com sites**: change the homepage, and read your friends' online status and your own for the playtime tracker
+- **Alarms**: check your status once a minute for playtime
+- **Notifications**: break reminders (only if you turn them on)
+
+Fontial only talks to Roblox and, if you choose a Google Font, Google Fonts. Your data stays in your browser.
+
 ## Using it
 
 - **Popup** (toolbar icon): every setting, applied as you change it.
@@ -50,7 +64,9 @@ If it says **"Load unpacked failed"** or **"Manifest file is missing"**, you pic
 extension/
   manifest.json        Manifest V3
   shared/defaults.js   settings model, presets, storage helpers
-  content/extras.js    animated effects, pinned games, streamer mode
+  background.js        playtime tracking, break reminders, opens the setup guide
+  welcome/             first-run setup guide
+  content/extras.js    effects, pinned games, streamer mode, friends online, playtime, grid
   content/content.js   applies the theme, finds rows, widgets, edit mode
   content/content.css  styles for Fontial's own on-page UI
   popup/               settings UI (also used as the options page)

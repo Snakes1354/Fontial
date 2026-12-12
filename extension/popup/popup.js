@@ -63,6 +63,7 @@
     document.documentElement.style.setProperty("--accent", ui);
     renderSections();
     renderPins();
+    renderPlay();
     $("#streamerChip").classList.toggle("on", !!S.streamer.enabled);
   }
 
@@ -70,7 +71,7 @@
     const ev = el.type === "checkbox" || el.tagName === "SELECT" || el.type === "color" ? "change" : "input";
     el.addEventListener(ev, () => {
       let v = el.type === "checkbox" ? el.checked : el.value;
-      if (el.type === "range") v = Number(v);
+      if (el.type === "range" || el.dataset.number) v = Number(v);
       F.setPath(S, el.dataset.path, v);
       render();
       save();
@@ -99,7 +100,7 @@
     nm.textContent = name;
     b.append(sw, nm);
     b.addEventListener("click", () => {
-      S = F.merge(S, { useAccent: true, panels: { enabled: true }, ...F.clone(p) });
+      S = F.applyLook(S, F.presetLook(name));
       render();
       save(true);
       status(`Applied “${name}”`);
@@ -168,6 +169,46 @@
     S.layout.hideFriends = false;
     render(); save(true);
   });
+
+  // ---------- surprise me ----------
+  $("#surpriseBtn").addEventListener("click", () => {
+    S = F.applyLook(S, F.surpriseLook());
+    render(); save(true);
+    status("🎲 New random theme. Click again for another!");
+  });
+
+  // ---------- playtime chart ----------
+  let play = { game: {}, web: {} };
+  const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const fmt = (sec) => { const m = Math.round(sec / 60); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`; };
+  function renderPlay() {
+    const chart = $("#playChart");
+    if (!chart) return;
+    const days = [];
+    for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push(d); }
+    const vals = days.map((d) => play.game[dayKey(d)] || 0);
+    const max = Math.max(1800, ...vals);
+    chart.replaceChildren(...days.map((d, i) => {
+      const bar = document.createElement("div");
+      bar.className = "bar" + (i === 6 ? " today" : "");
+      const val = document.createElement("span");
+      val.className = "val";
+      val.textContent = vals[i] ? fmt(vals[i]) : "";
+      const fill = document.createElement("div");
+      fill.className = "fill";
+      fill.style.height = `${Math.round((vals[i] / max) * 60)}px`;
+      const lbl = document.createElement("span");
+      lbl.className = "lbl";
+      lbl.textContent = i === 6 ? "Today" : d.toLocaleDateString(undefined, { weekday: "short" });
+      bar.append(val, fill, lbl);
+      return bar;
+    }));
+    const week = vals.reduce((a, b) => a + b, 0);
+    const web = days.reduce((a, d) => a + (play.web[dayKey(d)] || 0), 0);
+    $("#playSummary").textContent = `This week: ${fmt(week)} in games · ${fmt(web)} browsing roblox.com.`;
+  }
+
+  $("#openGuide").addEventListener("click", () => chrome.tabs.create({ url: chrome.runtime.getURL("welcome/welcome.html") }));
 
   // ---------- streamer chip ----------
   $("#streamerChip").addEventListener("click", () => {
@@ -381,6 +422,11 @@
       S = F.merge(F.clone(F.DEFAULTS), changes[F.KEY].newValue || {});
       render();
     }
+    if (changes.fontial_play_game || changes.fontial_play_web) {
+      if (changes.fontial_play_game) play.game = changes.fontial_play_game.newValue || {};
+      if (changes.fontial_play_web) play.web = changes.fontial_play_web.newValue || {};
+      renderPlay();
+    }
     if (changes[F.PROFILES_KEY]) {
       profiles = changes[F.PROFILES_KEY].newValue || [];
       renderProfiles();
@@ -393,7 +439,8 @@
 
   (async () => {
     S = await F.load();
-    const d = await F.storageGet([F.DETECTED_KEY, F.IMG_KEY, F.PROFILES_KEY]);
+    const d = await F.storageGet([F.DETECTED_KEY, F.IMG_KEY, F.PROFILES_KEY, "fontial_play_game", "fontial_play_web"]);
+    play = { game: d.fontial_play_game || {}, web: d.fontial_play_web || {} };
     profiles = Array.isArray(d[F.PROFILES_KEY]) ? d[F.PROFILES_KEY] : [];
     renderProfiles();
     detected = (d[F.DETECTED_KEY] || {}).keys || [];

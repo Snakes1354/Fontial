@@ -112,6 +112,7 @@
     out.push(`html.fontial-editing [data-fontial-hidden="1"]{opacity:.35;filter:grayscale(1);}`);
     out.push(`.fontial-flex-parent{display:flex!important;flex-direction:column!important;}`);
 
+    if (F.extras && F.extras.css) out.push(F.extras.css(S));
     if (S.customCss) out.push(String(S.customCss).replace(/<\/?style[^>]*>/gi, ""));
     return out.join("\n");
   }
@@ -396,7 +397,8 @@
     let w = document.getElementById("fontial-widget");
     const G = S.greeting, Lk = S.links, N = S.notes;
     const want = S.enabled && isHome() && (G.enabled || Lk.enabled || N.enabled || G.showClock ||
-      (S.pins && S.pins.enabled && S.pins.list && S.pins.list.length > 0));
+      (S.pins && S.pins.enabled && S.pins.list && S.pins.list.length > 0) ||
+      (S.friendsOnline && S.friendsOnline.enabled) || (S.playtime && S.playtime.enabled && S.playtime.show));
     if (!want) { w && w.remove(); return; }
     const root = homeRoot();
     if (!root || root === document.body) return;

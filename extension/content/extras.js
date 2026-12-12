@@ -320,14 +320,294 @@
     }
   }, true);
 
+
+  // =====================================================================
+  // Signed-in user (shared with the background worker)
+  // =====================================================================
+  let knownUser = "";
+  function myUserId() {
+    const m = document.querySelector('meta[name="user-data"]');
+    return (m && m.getAttribute("data-userid")) || "";
+  }
+  function rememberUser() {
+    const id = myUserId();
+    if (id && id !== knownUser) {
+      knownUser = id;
+      F.storageSet({ fontial_user: { id } });
+    }
+  }
+
+  async function rbxPost(url, body) {
+    let token = (document.querySelector('meta[name="csrf-token"]') || {}).dataset?.token || "";
+    for (let i = 0; i < 2; i++) {
+      const r = await fetch(url, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json", ...(token ? { "X-CSRF-TOKEN": token } : {}) },
+        body: JSON.stringify(body)
+      });
+      const t = r.headers.get("x-csrf-token");
+      if (r.status === 403 && t && t !== token) { token = t; continue; }
+      return r;
+    }
+    return null;
+  }
+
+  // =====================================================================
+  // Friends online
+  // =====================================================================
+  const fr = { list: null, listAt: 0, online: [], at: 0, loading: false, error: false, names: new Map(), heads: new Map() };
+
+  async function refreshFriends() {
+    if (fr.loading) return;
+    const uid = myUserId();
+    if (!uid) { fr.error = true; return; }
+    fr.loading = true;
+    try {
+      if (!fr.list || Date.now() - fr.listAt > 10 * 60 * 1000) {
+        const r = await fetch(`https://friends.roblox.com/v1/users/${encodeURIComponent(uid)}/friends`, { credentials: "include" });
+        if (!r.ok) throw new Error("friends " + r.status);
+        const j = await r.json();
+        fr.list = (j.data || []).map((f) => ({ id: f.id, name: f.displayName || f.name || "" }));
+        fr.list.forEach((f) => f.name && fr.names.set(String(f.id), f.name));
+        fr.listAt = Date.now();
+      }
+      const ids = fr.list.map((f) => f.id);
+      const pres = [];
+      for (let i = 0; i < ids.length; i += 50) {
+        const r = await rbxPost("https://presence.roblox.com/v1/presence/users", { userIds: ids.slice(i, i + 50) });
+        if (!r || !r.ok) throw new Error("presence");
+        pres.push(...((await r.json()).userPresences || []));
+      }
+      const allowed = S.friendsOnline.showStudio ? [1, 2, 3] : [1, 2];
+      const online = pres.filter((p) => allowed.includes(p.userPresenceType))
+        .sort((a, b) => (b.userPresenceType === 2) - (a.userPresenceType === 2));
+
+      const needNames = online.map((p) => p.userId).filter((id) => !fr.names.has(String(id)));
+      if (needNames.length) {
+        const r = await rbxPost("https://users.roblox.com/v1/users", { userIds: needNames, excludeBannedUsers: false });
+        if (r && r.ok) ((await r.json()).data || []).forEach((u) => fr.names.set(String(u.id), u.displayName || u.name));
+      }
+      const needHeads = online.map((p) => p.userId).filter((id) => !fr.heads.has(String(id)));
+      for (let i = 0; i < needHeads.length; i += 50) {
+        const r = await fetch(`https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds=${needHeads.slice(i, i + 50).join(",")}&size=48x48&format=Png&isCircular=true`, { credentials: "include" });
+        if (r.ok) ((await r.json()).data || []).forEach((d) => d.imageUrl && fr.heads.set(String(d.targetId), d.imageUrl));
+      }
+      fr.online = online;
+      fr.error = false;
+    } catch {
+      fr.error = true;
+    } finally {
+      fr.loading = false;
+      fr.at = Date.now();
+      renderFriends();
+    }
+  }
+
+  function renderFriends() {
+    const w = document.getElementById("fontial-widget");
+    let row = w && w.querySelector(":scope > .fw-friends");
+    const want = w && S && S.enabled && isHomeNow() && S.friendsOnline.enabled && !fr.error && fr.list;
+    if (!want) { row && row.remove(); return; }
+    if (!row) {
+      row = document.createElement("div");
+      row.className = "fw-friends fontial-ui";
+      w.appendChild(row);
+    }
+    const max = Math.max(1, Number(S.friendsOnline.max) || 12);
+    const shown = fr.online.slice(0, max);
+    const sig = JSON.stringify([shown, fr.online.length, [...fr.names].length, [...fr.heads].length]);
+    if (row.dataset.sig === sig) return;
+    row.dataset.sig = sig;
+
+    const title = document.createElement("div");
+    title.className = "fw-pins-title";
+    const inGame = fr.online.filter((p) => p.userPresenceType === 2).length;
+    title.textContent = fr.online.length
+      ? `🟢 Friends online: ${fr.online.length}${inGame ? ` · ${inGame} in game` : ""}`
+      : "🟢 Friends online";
+    const track = document.createElement("div");
+    track.className = "fw-friends-track";
+    if (!fr.online.length) {
+      const empty = document.createElement("div");
+      empty.className = "fw-friends-empty";
+      empty.textContent = "None of your friends are online right now.";
+      track.appendChild(empty);
+    }
+    for (const p of shown) {
+      const id = String(p.userId);
+      const card = document.createElement("div");
+      card.className = "fw-friend";
+      const av = document.createElement("a");
+      av.className = `fw-friend-av s${p.userPresenceType}`;
+      av.href = `https://www.roblox.com/users/${encodeURIComponent(id)}/profile`;
+      const head = fr.heads.get(id);
+      if (head && /^https:\/\//.test(head)) av.style.backgroundImage = `url("${head.replace(/["\\\n\r]/g, encodeURIComponent)}")`;
+      const info = document.createElement("div");
+      info.className = "fw-friend-info";
+      const nm = document.createElement("div");
+      nm.className = "fw-friend-name";
+      nm.textContent = fr.names.get(id) || "Friend";
+      const where = document.createElement("div");
+      where.className = "fw-friend-where";
+      where.textContent = p.userPresenceType === 2 ? (p.lastLocation || "In a game") : p.userPresenceType === 3 ? "In Studio" : "Online";
+      info.append(nm, where);
+      card.append(av, info);
+      const place = p.rootPlaceId || p.placeId;
+      if (p.userPresenceType === 2 && place) {
+        const join = document.createElement("a");
+        join.className = "fw-friend-join";
+        join.textContent = "Join";
+        join.href = p.gameId
+          ? `roblox://experiences/start?placeId=${encodeURIComponent(p.placeId || place)}&gameInstanceId=${encodeURIComponent(p.gameId)}`
+          : `https://www.roblox.com/games/${encodeURIComponent(place)}`;
+        join.title = p.gameId ? "Join their server" : "Open the game they're playing";
+        card.appendChild(join);
+      }
+      track.appendChild(card);
+    }
+    if (fr.online.length > shown.length) {
+      const more = document.createElement("a");
+      more.className = "fw-friends-more";
+      more.href = "https://www.roblox.com/users/friends";
+      more.textContent = `+${fr.online.length - shown.length} more`;
+      track.appendChild(more);
+    }
+    row.replaceChildren(title, track);
+  }
+
+  setInterval(() => {
+    if (S && S.enabled && currentHome && S.friendsOnline.enabled && document.visibilityState === "visible") refreshFriends();
+  }, 60000);
+
+  function applyFriends(ctx) {
+    if (!(S.enabled && ctx.home && S.friendsOnline.enabled)) { renderFriends(); return; }
+    if (!fr.at || Date.now() - fr.at > 60 * 1000) refreshFriends();
+    renderFriends();
+  }
+
+  // =====================================================================
+  // Playtime
+  // =====================================================================
+  const WEB_KEY = "fontial_play_web";
+  const GAME_KEY = "fontial_play_game";
+  const play = { web: {}, game: {}, pending: 0, loaded: false };
+  const dayKey = (d = new Date()) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const fmt = (sec) => {
+    const m = Math.round(sec / 60);
+    return m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m` : `${m}m`;
+  };
+  function weekTotal(map) {
+    let t = 0;
+    for (let i = 0; i < 7; i++) { const d = new Date(); d.setDate(d.getDate() - i); t += map[dayKey(d)] || 0; }
+    return t;
+  }
+
+  F.storageGet([WEB_KEY, GAME_KEY]).then((d) => {
+    play.web = d[WEB_KEY] || {};
+    play.game = d[GAME_KEY] || {};
+    play.loaded = true;
+    renderPlaytime();
+  });
+  chrome.storage.onChanged.addListener((c, area) => {
+    if (area !== "local") return;
+    if (c[GAME_KEY]) { play.game = c[GAME_KEY].newValue || {}; renderPlaytime(); }
+    if (c[WEB_KEY]) { play.web = c[WEB_KEY].newValue || {}; renderPlaytime(); }
+  });
+
+  // time on roblox.com: counted only while this tab is visible and focused
+  setInterval(() => {
+    if (!S || !S.enabled || !S.playtime.enabled) return;
+    if (document.visibilityState === "visible" && document.hasFocus()) play.pending += 15;
+  }, 15000);
+  async function flushWeb() {
+    if (!play.pending) return;
+    const add = play.pending;
+    play.pending = 0;
+    const d = await F.storageGet([WEB_KEY]);
+    const web = d[WEB_KEY] || {};
+    const k = dayKey();
+    web[k] = (web[k] || 0) + add;
+    for (const old of Object.keys(web).sort().slice(0, -35)) delete web[old];
+    await F.storageSet({ [WEB_KEY]: web });
+  }
+  setInterval(flushWeb, 60000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushWeb(); });
+  window.addEventListener("pagehide", flushWeb);
+
+  function renderPlaytime() {
+    const w = document.getElementById("fontial-widget");
+    const clock = w && w.querySelector(".fw-clock");
+    let el = clock && clock.querySelector(".fw-playtime");
+    const want = clock && S && S.enabled && isHomeNow() && S.playtime.enabled && S.playtime.show && play.loaded;
+    if (!want) { el && el.remove(); return; }
+    if (!el) {
+      el = document.createElement("div");
+      el.className = "fw-playtime fontial-ui";
+      clock.appendChild(el);
+    }
+    clock.hidden = false;
+    w.querySelector(".fw-side").hidden = false;
+    const today = dayKey();
+    const g = play.game[today] || 0;
+    const web = (play.web[today] || 0) + play.pending;
+    const text = `🎮 ${fmt(g)} played today · ${fmt(weekTotal(play.game))} this week` + (web >= 60 ? ` · 🌐 ${fmt(web)} on site` : "");
+    if (el.textContent !== text) el.textContent = text;
+  }
+
+  // =====================================================================
+  // Grid layout for game rows
+  // =====================================================================
+  const GRID_CLASSES = ["fontial-grid", "fontial-grid-item", "fontial-grid-wrap"];
+  function applyGrid(ctx) {
+    const on = S.enabled && ctx.home && S.layout.grid;
+    html.classList.toggle("fontial-grid-on", !!on);
+    if (!on) {
+      for (const c of GRID_CLASSES) document.querySelectorAll("." + c).forEach((el) => el.classList.remove(c));
+      return;
+    }
+    html.style.setProperty("--fontial-tile", `${Math.min(320, Math.max(90, Number(S.layout.tileSize) || 160))}px`);
+    for (const sec of document.querySelectorAll(".fontial-section")) {
+      const anchors = [...sec.querySelectorAll("a[href*='/games/']")].filter((a) => a.querySelector("img"));
+      if (anchors.length < 2) continue;
+      const items = anchors.map((a) => {
+        let el = a;
+        while (el.parentElement && el.parentElement !== sec && !anchors.some((o) => o !== a && el.parentElement.contains(o))) el = el.parentElement;
+        return el;
+      });
+      const byParent = new Map();
+      for (const it of items) if (it.parentElement) byParent.set(it.parentElement, (byParent.get(it.parentElement) || []).concat(it));
+      let best = null;
+      for (const [parent, kids] of byParent) if (!best || kids.length > best[1].length) best = [parent, kids];
+      if (!best || best[1].length < 2) continue;
+      const [list, kids] = best;
+      list.classList.add("fontial-grid");
+      kids.forEach((k) => k.classList.add("fontial-grid-item"));
+      for (let el = list.parentElement; el && el !== sec; el = el.parentElement) el.classList.add("fontial-grid-wrap");
+    }
+  }
+
+  let currentHome = false;
+  const isHomeNow = () => currentHome;
+
   // =====================================================================
   F.extras = {
+    css(settings) {
+      const n = Number(settings.layout && settings.layout.gridLimit) || 0;
+      return n > 0 ? `html.fontial-grid-on .fontial-grid > .fontial-grid-item:nth-child(n+${n + 1}){display:none!important;}` : "";
+    },
     apply(settings, ctx) {
       S = settings;
       applyStreamer();
       applyEffects(ctx);
       applyPinButtons(ctx);
       applyPinRow(ctx);
+      currentHome = !!ctx.home;
+      rememberUser();
+      applyGrid(ctx);
+      applyFriends(ctx);
+      renderPlaytime();
     }
   };
 })();

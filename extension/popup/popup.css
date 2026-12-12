@@ -142,3 +142,11 @@ footer { display: flex; justify-content: space-between; padding: 8px 16px; borde
 .profile button.del:hover { color: #ff6b6b; }
 .pin-thumb { width: 26px; height: 26px; border-radius: 6px; flex: none; background: #262a45 center/cover no-repeat; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px; }
 kbd { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font: 11px ui-monospace, monospace; }
+
+.surprise { width: 100%; margin-top: 8px; padding: 10px; font-size: 13px; background: linear-gradient(90deg, #7c5cff, #ff4fa3, #ffb03b); }
+.playchart { display: flex; align-items: flex-end; gap: 6px; height: 90px; padding: 8px 4px 0; }
+.playchart .bar { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+.playchart .fill { width: 100%; border-radius: 5px 5px 2px 2px; background: var(--accent); min-height: 2px; }
+.playchart .bar.today .fill { background: linear-gradient(180deg, #ffd23f, var(--accent)); }
+.playchart .lbl { font-size: 10px; color: var(--muted); }
+.playchart .val { font-size: 10px; color: var(--text); }

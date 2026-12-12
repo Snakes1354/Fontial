@@ -38,6 +38,7 @@
     <section class="pane active" data-pane="theme">
       <h3>Presets</h3>
       <div class="presets" id="presets"></div>
+      <button class="btn surprise" id="surpriseBtn">🎲 Surprise me</button>
 
       <h3>My themes</h3>
       <div class="profiles" id="profileList"></div>
@@ -167,6 +168,17 @@
         <select data-path="layout.width"><option value="default">Default</option><option value="wide">Wide</option><option value="full">Full width</option></select>
       </div>
       <div class="row"><label><input type="checkbox" data-path="layout.compact"> Compact sections</label></div>
+      <h3>Game rows</h3>
+      <div class="row"><label><input type="checkbox" data-path="layout.grid"> <b>Grid layout</b> <small>instead of sideways carousels</small></label></div>
+      <div class="group" data-show="layout.grid=true">
+        <div class="row"><label>Tile size</label><input type="range" min="100" max="280" step="10" data-path="layout.tileSize"><output data-for="layout.tileSize"></output></div>
+        <div class="row"><label>Games per row</label>
+          <select data-path="layout.gridLimit" data-number="1">
+            <option value="0">Show all</option><option value="6">6</option><option value="8">8</option><option value="12">12</option><option value="18">18</option><option value="24">24</option>
+          </select>
+        </div>
+      </div>
+
       <h3>Hide things</h3>
       <div class="row"><label><input type="checkbox" data-path="layout.hideFriends"> Friends / Connections row</label></div>
       <div class="row"><label><input type="checkbox" data-path="layout.hideNativeHeader"> Default avatar &amp; "Home" header</label></div>
@@ -195,6 +207,27 @@
         <button class="btn" id="pinAdd">Pin</button>
       </div>
 
+      <h3>Friends online</h3>
+      <div class="row"><label><input type="checkbox" data-path="friendsOnline.enabled"> Show friends who are online</label></div>
+      <div class="group" data-show="friendsOnline.enabled=true">
+        <div class="row"><label>Show up to</label>
+          <select data-path="friendsOnline.max" data-number="1"><option value="6">6</option><option value="12">12</option><option value="20">20</option><option value="40">40</option></select>
+        </div>
+        <div class="row"><label><input type="checkbox" data-path="friendsOnline.showStudio"> Include friends in Roblox Studio</label></div>
+      </div>
+
+      <h3>Playtime</h3>
+      <div class="row"><label><input type="checkbox" data-path="playtime.enabled"> Track my playtime</label></div>
+      <div class="group" data-show="playtime.enabled=true">
+        <div class="playchart" id="playChart"></div>
+        <p class="hint" id="playSummary"></p>
+        <div class="row"><label><input type="checkbox" data-path="playtime.show"> Show it on my homepage</label></div>
+        <div class="row"><label><input type="checkbox" data-path="playtime.remind"> Remind me to take a break every</label>
+          <select data-path="playtime.remindAfter" data-number="1"><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 hour</option><option value="90">1½ hours</option><option value="120">2 hours</option></select>
+        </div>
+        <p class="hint">Fontial checks once a minute whether you're in a game, using the same online status your friends see. It only talks to Roblox, and your playtime stays on this computer.</p>
+      </div>
+
       <h3>Greeting</h3>
       <div class="row"><label><input type="checkbox" data-path="greeting.enabled"> Show greeting</label></div>
       <div class="row col"><label>Title <small>{greeting} {name} {day}</small></label><input type="text" data-path="greeting.text"></div>
@@ -217,6 +250,9 @@
     <section class="pane" data-pane="more">
       <h3>Custom CSS</h3>
       <div class="row col"><textarea rows="8" data-path="customCss" class="mono" placeholder="/* Your own CSS, applied on roblox.com */"></textarea></div>
+      <h3>Setup guide</h3>
+      <div class="row btns"><button class="btn ghost" id="openGuide">Run the setup guide again</button></div>
+
       <h3>Backup</h3>
       <div class="row btns">
         <button class="btn" id="exportBtn">Export settings</button>

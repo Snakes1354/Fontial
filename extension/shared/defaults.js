@@ -44,7 +44,25 @@
       hideChat: false,
       hideNativeHeader: false,
       hideAds: true,
-      hideFriends: false
+      hideFriends: false,
+      grid: false,       // show rows as a wrapping grid instead of carousels
+      tileSize: 160,     // px, grid tile width
+      gridLimit: 0       // max games per row in grid mode (0 = all)
+    },
+
+    // Friends online widget
+    friendsOnline: {
+      enabled: true,
+      max: 12,
+      showStudio: false
+    },
+
+    // Playtime tracker
+    playtime: {
+      enabled: true,
+      show: true,
+      remind: false,
+      remindAfter: 60  // minutes
     },
 
     // Sections detected on the homepage (keyed by their heading text)
@@ -256,6 +274,55 @@
     return merge(lookOf(DEFAULTS), data.look);
   }
 
+  // Random but good-looking theme for the "Surprise me" button
+  const SURPRISE_FONTS = ["", "", "Poppins", "Nunito", "Fredoka", "Quicksand", "Baloo 2", "Rubik", "Outfit", "Lexend"];
+  function surpriseLook() {
+    const r = (a, b) => a + Math.random() * (b - a);
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    const hsl = (h, s, l) => {
+      s /= 100; l /= 100;
+      const k = (n) => (n + h / 30) % 12;
+      const a = s * Math.min(l, 1 - l);
+      const f = (n) => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)))));
+      return "#" + [f(0), f(8), f(4)].map((x) => x.toString(16).padStart(2, "0")).join("");
+    };
+    const h = Math.round(r(0, 360));
+    const h2 = (h + pick([30, 45, 60, 150, 180, 210])) % 360;
+    const glass = Math.random() < 0.45;
+    const dark = Math.random() < 0.75;
+    return {
+      useAccent: true,
+      accent: glass && Math.random() < 0.4 ? "#ffffff" : hsl((h + 180) % 360, r(75, 95), r(55, 65)),
+      useTextColor: true,
+      textColor: "#ffffff",
+      font: "",
+      googleFont: pick(SURPRISE_FONTS),
+      bg: {
+        type: "gradient",
+        gradFrom: hsl(h, r(60, 90), dark ? r(12, 30) : r(45, 60)),
+        gradTo: hsl(h2, r(60, 90), dark ? r(30, 50) : r(55, 70)),
+        gradAngle: pick([90, 120, 135, 160, 180, 210]),
+        animate: Math.random() < 0.3,
+        dim: dark ? Math.round(r(0, 20)) : Math.round(r(15, 35)),
+        blur: 0
+      },
+      panels: { enabled: true, color: hsl(h, r(20, 40), r(6, 12)), opacity: Math.round(r(60, 85)), radius: pick([10, 14, 18, 22, 26]), glass: true },
+      glass: { enabled: glass, style: pick(["clear", "clear", "light", "dark"]), blur: Math.round(r(16, 30)), refraction: true, shine: true, bars: true },
+      effects: { type: Math.random() < 0.35 ? pick(["snow", "stars", "bubbles", "fireflies", "sakura"]) : "none", density: 40, speed: 100, front: false }
+    };
+  }
+
+  // A preset as a complete look: resets the things a preset doesn't mention (animation, glass, fonts)
+  function presetLook(name) {
+    const p = PRESETS[name] || {};
+    return merge({
+      useAccent: true, useTextColor: true, textColor: "#ffffff", font: "", googleFont: "",
+      bg: { animate: false, blur: 0 },
+      panels: { enabled: true, glass: true, radius: 14 },
+      glass: { enabled: false }
+    }, clone(p));
+  }
+
   const KEY = "fontial_settings";
   const PROFILES_KEY = "fontial_profiles";
   const IMG_KEY = "fontial_bgImage";
@@ -272,7 +339,7 @@
 
   globalThis.FONTIAL = {
     DEFAULTS, PRESETS, FONTS, KEY, IMG_KEY, DETECTED_KEY, PROFILES_KEY,
-    lookOf, applyLook, encodeLook, decodeLook,
+    lookOf, applyLook, encodeLook, decodeLook, surpriseLook, presetLook,
     merge, clone, getPath, setPath, load, save, storageGet, storageSet
   };
 })();
