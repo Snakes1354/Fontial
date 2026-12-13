@@ -140,7 +140,8 @@
       `-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;` : "";
     const panels = `${G}.fontial-home :is(.fontial-section,#fontial-widget)`;
     const out = [];
-    out.push(`${panels}{${surface}border-radius:${Math.max(radius, 18)}px!important;position:relative;overflow:visible;}`);
+    out.push(`${panels}{${surface}border-radius:${Math.max(radius, 18)}px!important;overflow:visible;}`);
+    out.push(`${G}.fontial-home .fontial-section{position:relative;}`);
     if (rim) out.push(`${panels}::before{${rim}display:block!important;}`);
     out.push(`${G} :is(.fontial-section,#fontial-widget) :is(h1,h2,h3,.fw-greet,.fw-time){text-shadow:0 1px 3px rgba(0,0,0,.18);}`);
     out.push(`${G} #fontial-widget .fw-time{color:inherit;}`);
@@ -432,6 +433,46 @@
     }).filter(Boolean).slice(0, 16);
   }
 
+  let pushed = null;
+  let widgetRO = null;
+  function unpush() {
+    if (pushed) pushed.classList.remove("fontial-pushed");
+    pushed = null;
+    html.style.removeProperty("--fontial-wh");
+  }
+
+  function placeWidget(root) {
+    const w = document.getElementById("fontial-widget");
+    if (!w || !root) return;
+    if (pushed !== root) { unpush(); pushed = root; }
+    if (!root.classList.contains("fontial-pushed")) root.classList.add("fontial-pushed");
+    if (!widgetRO && window.ResizeObserver) {
+      widgetRO = new ResizeObserver(() => { if (pushed) placeWidget(pushed); });
+      widgetRO.observe(w);
+    }
+    // line the card up with the homepage rows if we found them, otherwise with the column
+    const rr = root.getBoundingClientRect();
+    let left = rr.left + 16, right = rr.right - 16;
+    const rows = sections.filter((x) => x.el.isConnected && x.el.offsetParent).map((x) => x.el.getBoundingClientRect()).filter((r) => r.width > 200);
+    if (rows.length) {
+      left = Math.min(...rows.map((r) => r.left));
+      right = Math.max(...rows.map((r) => r.right));
+    }
+    const width = Math.max(280, right - left);
+    const top = rr.top + 12;
+    const want = { left: left + window.scrollX, top: top + window.scrollY };
+    if (w.style.width !== width + "px") w.style.width = width + "px";
+    if (w.style.left !== want.left + "px") w.style.left = want.left + "px";
+    if (w.style.top !== want.top + "px") w.style.top = want.top + "px";
+    // if <body> is offset or positioned, nudge the card to where we meant it to be
+    const got = w.getBoundingClientRect();
+    const dx = Math.round(left - got.left), dy = Math.round(top - got.top);
+    if (dx || dy) { w.style.left = want.left + dx + "px"; w.style.top = want.top + dy + "px"; }
+    const h = Math.round(w.offsetHeight) + "px";
+    if (html.style.getPropertyValue("--fontial-wh") !== h) html.style.setProperty("--fontial-wh", h);
+  }
+  window.addEventListener("resize", () => { if (pushed) placeWidget(pushed); });
+
   function setText(el, t) { if (el && el.textContent !== t) el.textContent = t; }
   function show(el, on) { if (el) el.hidden = !on; }
 
@@ -441,7 +482,7 @@
     const want = S.enabled && isHome() && (G.enabled || Lk.enabled || N.enabled || G.showClock ||
       (S.pins && S.pins.enabled && S.pins.list && S.pins.list.length > 0) ||
       (S.friendsOnline && S.friendsOnline.enabled) || (S.playtime && S.playtime.enabled && S.playtime.show));
-    if (!want) { w && w.remove(); return; }
+    if (!want) { w && w.remove(); unpush(); return; }
     const root = homeRoot();
     if (!root || root === document.body) return;
     if (!w) {
@@ -457,10 +498,10 @@
         notesTimer = setTimeout(() => F.save(S), 400);
       });
     }
-    // keep it right above the homepage content
-    const inside = root.id === "container-main" || root.matches("#container-main > .content, main");
-    if (inside) { if (root.firstElementChild !== w) root.prepend(w); }
-    else if (root.previousElementSibling !== w) root.before(w);
+    // The card lives in <body>, outside Roblox's own layout, and floats over the top of the
+    // homepage column. The column gets extra top padding so its content starts below the card.
+    if (w.parentNode !== document.body) document.body.appendChild(w);
+    placeWidget(root);
 
     show(w.querySelector(".fw-greet"), G.enabled);
     show(w.querySelector(".fw-sub"), G.enabled && !!G.subtitle);
