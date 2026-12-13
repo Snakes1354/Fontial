@@ -4,6 +4,7 @@
   let detected = [];
   let profiles = [];
   let saveTimer = null;
+  let undoStack = [];
 
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => [...document.querySelectorAll(s)];
@@ -100,6 +101,7 @@
     nm.textContent = name;
     b.append(sw, nm);
     b.addEventListener("click", () => {
+      remember();
       S = F.applyLook(S, F.presetLook(name));
       render();
       save(true);
@@ -170,8 +172,54 @@
     render(); save(true);
   });
 
+  // ---------- undo theme changes ----------
+  // Presets, Surprise me, saved themes and share codes replace your whole look in one click,
+  // so remember the look before each of them and let the user step back.
+  const UNDO_KEY = "fontial_undo";
+  const UNDO_MAX = 15;
+
+  function renderUndo() {
+    const b = $("#undoBtn");
+    b.disabled = undoStack.length === 0;
+    b.title = undoStack.length ? `Go back to your previous theme (Ctrl+Z) · ${undoStack.length} step${undoStack.length === 1 ? "" : "s"}` : "Nothing to undo yet";
+  }
+
+  // withImage: also keep the uploaded background, for changes that replace it (saved themes)
+  async function remember(withImage) {
+    const entry = { look: F.lookOf(S) };
+    if (withImage) entry.image = (await F.storageGet([F.IMG_KEY]))[F.IMG_KEY] || "";
+    undoStack = undoStack.concat(entry).slice(-UNDO_MAX);
+    renderUndo();
+    F.storageSet({ [UNDO_KEY]: undoStack });
+  }
+
+  async function undo() {
+    const entry = undoStack[undoStack.length - 1];
+    if (!entry) { status("Nothing to undo"); return; }
+    undoStack = undoStack.slice(0, -1);
+    S = F.applyLook(S, entry.look);
+    if (typeof entry.image === "string") {
+      await F.storageSet({ [F.IMG_KEY]: entry.image });
+      showThumb(entry.image);
+    }
+    render(); save(true);
+    renderUndo();
+    F.storageSet({ [UNDO_KEY]: undoStack });
+    status("↶ Back to your previous theme");
+  }
+
+  $("#undoBtn").addEventListener("click", undo);
+  document.addEventListener("keydown", (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== "z") return;
+    const t = e.target;
+    if (t && (t.tagName === "TEXTAREA" || (t.tagName === "INPUT" && /^(text|url|search|number)$/.test(t.type)))) return; // keep normal text undo
+    e.preventDefault();
+    undo();
+  });
+
   // ---------- surprise me ----------
   $("#surpriseBtn").addEventListener("click", () => {
+    remember();
     S = F.applyLook(S, F.surpriseLook());
     render(); save(true);
     status("🎲 New random theme. Click again for another!");
@@ -274,6 +322,7 @@
       apply.textContent = p.name;
       apply.title = `Switch to “${p.name}”`;
       apply.addEventListener("click", async () => {
+        await remember(!!p.image);
         S = F.applyLook(S, p.look);
         if (p.image) await F.storageSet({ [F.IMG_KEY]: p.image });
         showThumb(p.image || (await F.storageGet([F.IMG_KEY]))[F.IMG_KEY] || "");
@@ -320,6 +369,7 @@
   $("#shareApply").addEventListener("click", async () => {
     try {
       const look = await F.decodeLook($("#shareInput").value);
+      remember();
       S = F.applyLook(S, look);
       $("#shareInput").value = "";
       render(); save(true);
@@ -439,7 +489,9 @@
 
   (async () => {
     S = await F.load();
-    const d = await F.storageGet([F.DETECTED_KEY, F.IMG_KEY, F.PROFILES_KEY, "fontial_play_game", "fontial_play_web"]);
+    const d = await F.storageGet([F.DETECTED_KEY, F.IMG_KEY, F.PROFILES_KEY, UNDO_KEY, "fontial_play_game", "fontial_play_web"]);
+    undoStack = Array.isArray(d[UNDO_KEY]) ? d[UNDO_KEY] : [];
+    renderUndo();
     play = { game: d.fontial_play_game || {}, web: d.fontial_play_web || {} };
     profiles = Array.isArray(d[F.PROFILES_KEY]) ? d[F.PROFILES_KEY] : [];
     renderProfiles();
