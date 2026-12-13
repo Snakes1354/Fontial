@@ -256,6 +256,47 @@
     $("#playSummary").textContent = `This week: ${fmt(week)} in games · ${fmt(web)} browsing roblox.com.`;
   }
 
+  // ---------- Updates ----------
+  const ver = (v) => "v" + (v || "?");
+  function newerV(a, b) {
+    const pa = String(a || "0").split(".").map(Number), pb = String(b || "0").split(".").map(Number);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0); }
+    return false;
+  }
+  function showUpdate(u) {
+    u = u || {};
+    const cur = chrome.runtime.getManifest().version;
+    $("#updCurrent").textContent = ver(cur);
+    $("#updLatest").textContent = u.latest ? ver(u.latest) : "couldn't check";
+    const msg = $("#updMsg");
+    const hasNew = u.latest && newerV(u.latest, cur);
+    if (hasNew) msg.innerHTML = '<span class="new">A new version is ready.</span> Double-click <b>Update Fontial</b> in your Fontial folder.';
+    else if (u.latest) msg.innerHTML = '<span class="good">You\'re up to date ✓</span>';
+    else msg.textContent = "Couldn't reach GitHub. Are you online?";
+    const tab = document.querySelector('.tab[data-tab="more"]');
+    if (tab) tab.classList.toggle("has-update", !!hasNew);
+    const a = u.auto;
+    const autoEl = $("#updAuto");
+    if (a && a.auto && a.lastRun) {
+      const hrs = Math.round((Date.now() - Date.parse(a.lastRun)) / 3600000);
+      autoEl.innerHTML = '<b>Auto-update:</b> on (last checked ' + (hrs < 1 ? "under an hour" : hrs + "h") + " ago)";
+    } else if (a && a.lastRun) {
+      autoEl.innerHTML = "<b>Auto-update:</b> off (last updated by hand)";
+    } else {
+      autoEl.innerHTML = "<b>Auto-update:</b> off. See below to turn it on.";
+    }
+  }
+  chrome.storage.local.get("fontial_update", (d) => showUpdate(d.fontial_update));
+  const runCheck = () => {
+    $("#updMsg").textContent = "Checking…";
+    chrome.runtime.sendMessage({ type: "fontial-check-update" }, (u) => { void chrome.runtime.lastError; showUpdate(u); });
+  };
+  $("#updCheck").addEventListener("click", runCheck);
+  chrome.storage.local.get("fontial_update", (d) => {
+    const u = d.fontial_update;
+    if (!u || !u.checkedAt || Date.now() - u.checkedAt > 30 * 60 * 1000) runCheck();
+  });
+
   $("#copyDebug").addEventListener("click", async () => {
     const d = await F.storageGet(["fontial_debug"]);
     const look = F.lookOf(S);

@@ -263,6 +263,23 @@
 
     <!-- MORE -->
     <section class="pane" data-pane="more">
+      <h3>Updates</h3>
+      <div class="upd" id="updBox">
+        <div class="upd-line"><b>You have:</b> <span id="updCurrent">…</span> &nbsp; <b>Newest:</b> <span id="updLatest">…</span></div>
+        <div class="upd-line" id="updMsg">Checking…</div>
+        <div class="upd-line" id="updAuto"></div>
+      </div>
+      <div class="row btns"><button class="btn ghost" id="updCheck">Check now</button></div>
+      <details class="upd-how">
+        <summary>How do I turn on auto-update?</summary>
+        <ol>
+          <li>Open the Fontial folder on your computer (the one you picked in <b>Load unpacked</b>).</li>
+          <li>Double-click <b>Turn on auto-update</b>. If Windows says "Windows protected your PC", click <b>More info → Run anyway</b>.</li>
+          <li>That's it. Every few hours it grabs new versions and Fontial reloads itself. Keep <b>Developer mode</b> on in chrome://extensions.</li>
+        </ol>
+        <p class="hint">Just want to update once? Double-click <b>Update Fontial</b> instead. To stop it, use <b>Turn off auto-update</b>.</p>
+      </details>
+
       <h3>Custom CSS</h3>
       <div class="row col"><textarea rows="8" data-path="customCss" class="mono" placeholder="/* Your own CSS, applied on roblox.com */"></textarea></div>
       <h3>Something not working?</h3>

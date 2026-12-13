@@ -1,4 +1,4 @@
-// Fontial background worker: playtime tracking, break reminders and the first-run setup guide.
+// Fontial background worker: playtime tracking, break reminders, updates and the first-run setup guide.
 // Once a minute it asks Roblox whether you're in a game (the same "presence" your friends see).
 
 const GAME_KEY = "fontial_play_game";   // { "YYYY-MM-DD": seconds in game }
@@ -100,10 +100,97 @@ function schedule() {
   });
 }
 
-chrome.alarms.onAlarm.addListener((a) => { if (a.name === "fontial-tick") tick(); });
-chrome.runtime.onStartup.addListener(schedule);
+// ---------- Updates ----------
+// Chrome only auto-updates Web Store extensions. For a "Load unpacked" copy, the little
+// "Turn on auto-update" helper on your PC downloads new versions into the Fontial folder.
+// Here we notice the new files on disk and reload ourselves, so you don't have to touch anything.
+const UPDATE_KEY = "fontial_update"; // { latest, current, checkedAt, notified, auto }
+const REMOTE_MANIFEST = "https://raw.githubusercontent.com/Snakes1354/Fontial/HEAD/extension/manifest.json";
+const ZIP_URL = "https://github.com/Snakes1354/Fontial/raw/HEAD/fontial-extension.zip";
+
+function newer(a, b) { // is version a newer than b?
+  const pa = String(a || "0").split(".").map(Number), pb = String(b || "0").split(".").map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const x = pa[i] || 0, y = pb[i] || 0;
+    if (x !== y) return x > y;
+  }
+  return false;
+}
+
+async function readLocal(path) {
+  try {
+    const r = await fetch(chrome.runtime.getURL(path) + "?t=" + Date.now(), { cache: "no-store" });
+    return r.ok ? await r.json() : null;
+  } catch { return null; } // missing, or half-written mid-update
+}
+
+async function checkDisk() {
+  const m = await readLocal("manifest.json");
+  const running = chrome.runtime.getManifest().version;
+  if (m && m.version && m.version !== running) {
+    await set({ fontial_reloaded: { from: running, to: m.version, at: Date.now() } });
+    chrome.runtime.reload();
+  }
+}
+
+async function checkRemote() {
+  const current = chrome.runtime.getManifest().version;
+  const d = await get([UPDATE_KEY]);
+  const u = d[UPDATE_KEY] || {};
+  try {
+    const r = await fetch(REMOTE_MANIFEST + "?t=" + Date.now(), { cache: "no-store" });
+    if (r.ok) { const j = await r.json(); if (j.version) u.latest = j.version; }
+  } catch { /* offline */ }
+  u.current = current;
+  u.checkedAt = Date.now();
+  u.auto = await readLocal("update-status.json");
+  const autoOn = !!(u.auto && u.auto.auto && Date.now() - Date.parse(u.auto.lastRun) < 26 * 3600 * 1000);
+  if (u.latest && newer(u.latest, current) && u.notified !== u.latest && !autoOn) {
+    u.notified = u.latest;
+    chrome.notifications.create("fontial-update", {
+      type: "basic",
+      iconUrl: "icons/icon128.png",
+      title: `Fontial ${u.latest} is out ✨`,
+      message: "Double-click \"Update Fontial\" in your Fontial folder (or \"Turn on auto-update\" so it happens by itself).",
+      priority: 1
+    });
+  }
+  await set({ [UPDATE_KEY]: u });
+  return u;
+}
+
+chrome.notifications.onClicked.addListener((id) => {
+  if (id === "fontial-update") chrome.tabs.create({ url: ZIP_URL });
+});
+
+chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
+  if (msg && msg.type === "fontial-check-update") { checkRemote().then(reply); return true; }
+});
+
+function scheduleUpdates() {
+  chrome.alarms.get("fontial-update-check", (a) => {
+    if (!a) chrome.alarms.create("fontial-update-check", { periodInMinutes: 360, delayInMinutes: 1 });
+  });
+}
+
+chrome.alarms.onAlarm.addListener((a) => {
+  if (a.name === "fontial-tick") { checkDisk(); tick(); }
+  if (a.name === "fontial-update-check") checkRemote();
+});
+chrome.runtime.onStartup.addListener(() => { schedule(); scheduleUpdates(); checkRemote(); });
 chrome.runtime.onInstalled.addListener((details) => {
   schedule();
+  scheduleUpdates();
   if (details.reason === "install") chrome.tabs.create({ url: chrome.runtime.getURL("welcome/welcome.html") });
+  if (details.reason === "update" && details.previousVersion !== chrome.runtime.getManifest().version) {
+    chrome.notifications.create("fontial-updated", {
+      type: "basic",
+      iconUrl: "icons/icon128.png",
+      title: `Fontial updated to ${chrome.runtime.getManifest().version} 🎉`,
+      message: "Your themes and settings were kept. Refresh Roblox to see what's new.",
+      priority: 0
+    });
+  }
 });
 schedule();
+scheduleUpdates();

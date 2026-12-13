@@ -154,3 +154,14 @@ kbd { background: var(--panel); border: 1px solid var(--line); border-radius: 4p
 .playchart .bar.today .fill { background: linear-gradient(180deg, #ffd23f, var(--accent)); }
 .playchart .lbl { font-size: 10px; color: var(--muted); }
 .playchart .val { font-size: 10px; color: var(--text); }
+
+/* Updates */
+.upd { background: rgba(127,127,127,.12); border-radius: 10px; padding: 10px 12px; font-size: 12.5px; line-height: 1.5; }
+.upd-line:empty { display: none; }
+.upd .good { color: #3ecf8e; font-weight: 600; }
+.upd .new { color: #ffb547; font-weight: 600; }
+.upd-how { font-size: 12.5px; margin: 6px 0 4px; }
+.upd-how summary { cursor: pointer; font-weight: 600; }
+.upd-how ol { padding-left: 18px; margin: 6px 0; }
+.upd-how li { margin: 3px 0; }
+.tab.has-update::after { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #ffb547; margin-left: 5px; vertical-align: middle; }

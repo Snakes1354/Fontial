@@ -38,6 +38,18 @@ A browser extension that lets you customise your whole Roblox homepage (roblox.c
 If it says **"Load unpacked failed"** or **"Manifest file is missing"**, you picked the wrong folder. Pick the one that has `manifest.json` directly inside it.
 5. Pin Fontial from the puzzle-piece menu, open roblox.com/home, and click the Fontial icon.
 
+## Updates (no more re-downloading)
+
+Chrome only auto-updates extensions from the Web Store, so Fontial comes with a tiny Windows helper instead:
+
+- Double-click **`Turn on auto-update.bat`** in your Fontial folder once. Every 3 hours it checks GitHub and, if there's a new version, downloads it into the same folder. Fontial notices the new files and reloads itself within a minute. Your settings are kept.
+  If Windows shows "Windows protected your PC", click **More info → Run anyway**.
+- **`Update Fontial.bat`**: update once, right now.
+- **`Turn off auto-update.bat`**: stop the automatic checks.
+- Keep **Developer mode** on in `chrome://extensions`, otherwise Chrome turns unpacked extensions off when they reload.
+
+The popup's **More → Updates** section shows your version, the newest one, and whether auto-update is on. If you don't use the helper, Fontial still tells you (with a notification) when a new version is out.
+
 ## Install (Firefox)
 
 1. Go to `about:debugging#/runtime/this-firefox`.
@@ -49,9 +61,9 @@ If it says **"Load unpacked failed"** or **"Manifest file is missing"**, you pic
 - **Storage / unlimited storage**: your settings, uploaded backgrounds, saved themes, undo history and playtime
 - **roblox.com sites**: change the homepage, and read your friends' online status and your own for the playtime tracker
 - **Alarms**: check your status once a minute for playtime
-- **Notifications**: break reminders (only if you turn them on)
+- **Notifications**: break reminders (only if you turn them on) and "new version" notices
 
-Fontial only talks to Roblox and, if you choose a Google Font, Google Fonts. Your data stays in your browser.
+Fontial only talks to Roblox, GitHub (to check for a new version) and, if you choose a Google Font, Google Fonts. Your data stays in your browser.
 
 ## Using it
 
