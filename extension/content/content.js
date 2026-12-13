@@ -58,7 +58,7 @@
     // Background
     if (S.bg.type !== "none") {
       out.push(`${T}, ${T} body, ${T} #rbx-body, ${T} #wrap, ${T} #container-main, ${T} .container-main, ${T} #container-main > .content, ${T} #content, ${T} #HomeContainer, ${T} .home-container{background-color:transparent!important;background-image:none!important;}`);
-      out.push(`${T}{background:#000!important;}`);
+      out.push(backgroundCss(T));
     }
 
     // Font
@@ -209,9 +209,38 @@
   }
 
   // ---------- background ----------
+  // The background is painted on the <html> element itself, which is always underneath
+  // everything on the page, whatever layout Roblox uses. Only a blurred picture needs a layer.
+  function bgImageAndSize() {
+    const b = S.bg;
+    let image = "none", color = "#000", size = "cover", anim = "none";
+    if (b.type === "color") color = safeColor(b.color, "#000");
+    if (b.type === "gradient") {
+      image = `linear-gradient(${clamp(b.gradAngle, 0, 360)}deg, ${safeColor(b.gradFrom, "#000")}, ${safeColor(b.gradTo, "#000")})`;
+      // a moving background under glass forces every glass panel to re-blur each frame, so it stays still
+      if (b.animate && !(S.glass && S.glass.enabled)) { size = "300% 300%"; anim = "fontial-pan 18s ease infinite"; }
+    }
+    if (b.type === "image") image = cssUrl(b.imageUrl) || "none";
+    if (b.type === "upload") image = cssUrl(bgImage) || "none";
+    return { image, color, size, anim };
+  }
+  const needsBgLayer = () => S.bg.type !== "none" && clamp(S.bg.blur, 0, 40) > 0;
+
+  function backgroundCss(T) {
+    if (needsBgLayer()) return `${T}{background:#000!important;}`;
+    const { image, color, size, anim } = bgImageAndSize();
+    const dim = clamp(S.bg.dim, 0, 95) / 100;
+    const shade = `linear-gradient(rgba(0,0,0,${dim}),rgba(0,0,0,${dim}))`;
+    const layers = image === "none" ? shade : `${shade},${image}`;
+    const sizes = image === "none" ? "cover" : `cover,${size}`;
+    return `${T}{background-color:${color}!important;background-image:${layers}!important;background-size:${sizes}!important;` +
+      `background-position:center!important;background-repeat:no-repeat!important;background-attachment:fixed!important;min-height:100%;` +
+      (anim !== "none" ? `animation:${anim};` : "") + `}`;
+  }
+
   function ensureBackground() {
     let bg = document.getElementById("fontial-bg");
-    const on = S.enabled && html.classList.contains("fontial-theme") && S.bg.type !== "none";
+    const on = S.enabled && html.classList.contains("fontial-theme") && needsBgLayer();
     if (!on) { bg && bg.remove(); return; }
     if (!document.body) return;
     if (!bg) {
@@ -281,7 +310,19 @@
       if (n > 1) key = `${key} #${n}`;
       found.push({ key, el });
     }
-    return found;
+    // Safety: a "row" that holds most of the page's games, or our own widget, isn't a row:
+    // it means the page layout wasn't understood, and hiding it would blank the homepage.
+    const games = (el) => el.querySelectorAll("a[href*='/games/']").length;
+    const total = games(root);
+    const widget = document.getElementById("fontial-widget");
+    const rootH = root.getBoundingClientRect().height || 1;
+    return found.filter(({ el }) => {
+      if (widget && el.contains(widget)) return false;
+      if (el.contains(root) || el === root) return false;
+      if (total >= 12 && games(el) > total * 0.6) return false;
+      if (found.length > 1 && el.getBoundingClientRect().height > rootH * 0.8) return false;
+      return true;
+    });
   }
 
   const friendsRe = /^(friends|connections)\b/i;
@@ -589,6 +630,29 @@
     if (kids.length > 12) shown.push(`… ${kids.length - 12} more`);
     return { [name]: shown };
   }
+  const pageErrors = [];
+  window.addEventListener("error", (e) => { if (pageErrors.length < 8) pageErrors.push(String(e.message || e.type).slice(0, 160)); }, true);
+  window.addEventListener("unhandledrejection", (e) => { if (pageErrors.length < 8) pageErrors.push("promise: " + String(e.reason && e.reason.message || e.reason).slice(0, 160)); });
+
+  const tagName = (el) => !el ? null : el.tagName.toLowerCase() + (el.id ? "#" + el.id : "") +
+    (typeof el.className === "string" && el.className.trim() ? "." + el.className.trim().split(/\s+/).slice(0, 5).join(".") : "");
+  function styleOf(el) {
+    const c = getComputedStyle(el);
+    const r = el.getBoundingClientRect();
+    return `${tagName(el)} [${c.display} pos:${c.position} z:${c.zIndex} op:${c.opacity} vis:${c.visibility} ${Math.round(r.width)}x${Math.round(r.height)}@${Math.round(r.left)},${Math.round(r.top)}]`;
+  }
+  // what is actually on top at a few points of the content area, and its ancestors
+  function probe() {
+    const out = [];
+    const x = Math.round(window.innerWidth * 0.6);
+    for (const y of [150, Math.round(window.innerHeight / 2)]) {
+      const top = document.elementFromPoint(x, y);
+      const chain = [];
+      for (let el = top; el && chain.length < 8; el = el.parentElement) chain.push(styleOf(el));
+      out.push({ at: [x, y], chain });
+    }
+    return out;
+  }
   function writeDebug() {
     if (Date.now() - debugAt < 5000) return;
     debugAt = Date.now();
@@ -606,6 +670,12 @@
       widget: !!document.getElementById("fontial-widget"),
       htmlClass: html.className,
       gameLinks: document.querySelectorAll("a[href*='/games/']").length,
+      headings: [...document.querySelectorAll("h2, h3")].slice(0, 25).map((h) => h.tagName + ": " + (h.textContent || "").trim().slice(0, 40)),
+      probe: probe(),
+      bodyKids: document.body ? [...document.body.children].slice(0, 25).map(styleOf) : [],
+      mainChain: (() => { const m = document.getElementById("container-main") || document.querySelector("main"); const c = []; for (let el = m; el && c.length < 8; el = el.parentElement) c.push(styleOf(el)); return c; })(),
+      fontialHidden: document.querySelectorAll('[data-fontial-hidden="1"], [data-fontial-tidy]').length,
+      pageErrors,
       skeleton: skeleton(document.getElementById("container-main") || document.body, 6)
     };
     const json = JSON.stringify(info);
