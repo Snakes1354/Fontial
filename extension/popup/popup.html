@@ -66,7 +66,7 @@
             <select data-path="glass.style"><option value="clear">Clear</option><option value="light">Light</option><option value="dark">Dark</option></select>
           </div>
           <div class="row"><label>Frost</label><input type="range" min="4" max="50" data-path="glass.blur"><output data-for="glass.blur"></output></div>
-          <div class="row"><label><input type="checkbox" data-path="glass.refraction"> Liquid refraction <small>(Chrome/Edge)</small></label></div>
+          <div class="row"><label><input type="checkbox" data-path="glass.refraction"> Liquid refraction <small>(very heavy: can lag your computer)</small></label></div>
           <div class="row"><label><input type="checkbox" data-path="glass.shine"> Shiny edges</label></div>
           <div class="row"><label><input type="checkbox" data-path="glass.bars"> Glass top bar, sidebar &amp; buttons</label></div>
           <p class="hint">Tip: glass looks best over a colourful background or photo.</p>
@@ -262,6 +262,10 @@
     <section class="pane" data-pane="more">
       <h3>Custom CSS</h3>
       <div class="row col"><textarea rows="8" data-path="customCss" class="mono" placeholder="/* Your own CSS, applied on roblox.com */"></textarea></div>
+      <h3>Something not working?</h3>
+      <p class="hint">Open your Roblox homepage first, then click this and paste the result to whoever is helping you. It only contains the page's layout (element names), not your username, friends or Robux.</p>
+      <div class="row btns"><button class="btn ghost" id="copyDebug">Copy debug info</button></div>
+
       <h3>Setup guide</h3>
       <div class="row btns"><button class="btn ghost" id="openGuide">Run the setup guide again</button></div>
 

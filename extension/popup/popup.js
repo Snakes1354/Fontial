@@ -208,6 +208,14 @@
     $("#playSummary").textContent = `This week: ${fmt(week)} in games · ${fmt(web)} browsing roblox.com.`;
   }
 
+  $("#copyDebug").addEventListener("click", async () => {
+    const d = await F.storageGet(["fontial_debug"]);
+    const look = F.lookOf(S);
+    const text = JSON.stringify({ page: d.fontial_debug || "Open roblox.com/home first", settings: { glass: look.glass, bg: { type: look.bg.type, animate: look.bg.animate }, effects: look.effects, layout: look.layout, scope: look.scope } }, null, 1);
+    try { await navigator.clipboard.writeText(text); status("Debug info copied ✓"); }
+    catch { status("Couldn't copy, sorry"); }
+  });
+
   $("#openGuide").addEventListener("click", () => chrome.tabs.create({ url: chrome.runtime.getURL("welcome/welcome.html") }));
 
   // ---------- streamer chip ----------

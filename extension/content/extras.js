@@ -37,7 +37,7 @@
 
   function fxResize() {
     if (!fx.canvas) return;
-    fx.dpr = Math.min(2, window.devicePixelRatio || 1);
+    fx.dpr = 1; // soft particles look the same at normal resolution and cost a quarter of the work on sharp screens
     fx.w = window.innerWidth;
     fx.h = window.innerHeight;
     fx.canvas.width = Math.round(fx.w * fx.dpr);
@@ -48,12 +48,13 @@
   function fxFrame(t) {
     fx.raf = requestAnimationFrame(fxFrame);
     if (document.hidden) return;
+    if (t - (fx.last || 0) < 31) return; // ~30 frames a second is plenty for falling snow
     const dt = Math.min(3, (t - (fx.last || t)) / 16.67);
     fx.last = t;
     const E = S.effects;
     const sp = (Number(E.speed) || 100) / 100 * dt;
     const { ctx, w, h } = fx;
-    const accent = getComputedStyle(html).getPropertyValue("--fontial-accent-rgb").trim() || "255,255,255";
+    const accent = fx.accent;
     ctx.clearRect(0, 0, w, h);
 
     const want = fxCount(fx.type, Number(E.density) || 50);
@@ -126,7 +127,9 @@
     const on = S.enabled && ctx.theme && E.type && E.type !== "none" && !(reduceMotion && reduceMotion.matches);
     if (!on || !document.body) { if (fx.canvas) fxStop(); return; }
     // behind the page needs our background layer; with Roblox's own background, draw in front
-    const front = !!E.front || !ctx.bgEl;
+    // behind glass, every moving particle makes all the glass re-blur; in front it costs almost nothing
+    const front = !!E.front || !ctx.bgEl || !!(S.glass && S.glass.enabled);
+    fx.accent = getComputedStyle(html).getPropertyValue("--fontial-accent-rgb").trim() || "255,255,255";
     if (!fx.canvas) {
       fx.canvas = document.createElement("canvas");
       fx.canvas.id = "fontial-fx";
@@ -175,14 +178,21 @@
   }
 
   // star buttons on game cards
+  let lastPinSig = null;
   function applyPinButtons(ctx) {
     const want = S.enabled && ctx.home && S.pins.enabled && S.pins.showPinButtons;
     if (!want) {
       document.querySelectorAll(".fontial-pin").forEach((b) => b.remove());
       document.querySelectorAll(".fontial-pin-host").forEach((h) => h.classList.remove("fontial-pin-host"));
+      lastPinSig = null;
       return;
     }
-    const scope = document.querySelectorAll(".fontial-section a[href*='/games/']");
+    // only touch new cards, unless the pinned list changed and every star needs updating
+    const pinned = new Set(pins().map((p) => String(p.id)));
+    const sig = [...pinned].join(",");
+    const all = sig !== lastPinSig;
+    lastPinSig = sig;
+    const scope = document.querySelectorAll(all ? ".fontial-section a[href*='/games/']" : ".fontial-section a[href*='/games/']:not(.fontial-pin-host)");
     for (const a of scope) {
       if (!a.querySelector("img")) continue;
       const id = gameIdOf(a.getAttribute("href"));
@@ -195,7 +205,7 @@
         a.classList.add("fontial-pin-host");
         a.appendChild(btn);
       }
-      const on = isPinned(id);
+      const on = pinned.has(String(id));
       const label = on ? "★" : "☆";
       if (btn.textContent !== label) btn.textContent = label;
       btn.title = on ? "Unpin from your homepage" : "Pin to your homepage";
@@ -571,6 +581,9 @@
     for (const sec of document.querySelectorAll(".fontial-section")) {
       const anchors = [...sec.querySelectorAll("a[href*='/games/']")].filter((a) => a.querySelector("img"));
       if (anchors.length < 2) continue;
+      // already laid out and nothing new loaded: skip the expensive part
+      if (sec.dataset.fontialGrid === String(anchors.length) && sec.querySelector(".fontial-grid")) continue;
+      sec.dataset.fontialGrid = String(anchors.length);
       const items = anchors.map((a) => {
         let el = a;
         while (el.parentElement && el.parentElement !== sec && !anchors.some((o) => o !== a && el.parentElement.contains(o))) el = el.parentElement;

@@ -99,7 +99,7 @@
       enabled: false,
       style: "clear",    // clear | light | dark
       blur: 22,          // px
-      refraction: true,  // liquid lens distortion (Chromium browsers)
+      refraction: false, // liquid lens distortion: very heavy on the processor, off by default
       bars: true,        // also glass the top bar, sidebar & buttons
       shine: true        // specular edge highlight
     },
@@ -148,9 +148,9 @@
       accent: "#ffffff",
       useTextColor: true,
       textColor: "#ffffff",
-      glass: { enabled: true, style: "clear", blur: 22, refraction: true, bars: true, shine: true },
+      glass: { enabled: true, style: "clear", blur: 22, refraction: false, bars: true, shine: true },
       panels: { radius: 26 },
-      bg: { type: "gradient", gradFrom: "#4f7cff", gradTo: "#ff6fb5", gradAngle: 135, animate: true, dim: 0, blur: 0 }
+      bg: { type: "gradient", gradFrom: "#4f7cff", gradTo: "#ff6fb5", gradAngle: 135, animate: false, dim: 0, blur: 0 }
     },
     "Midnight": {
       glass: { enabled: false },
@@ -313,12 +313,12 @@
         gradFrom: hsl(h, r(60, 90), dark ? r(12, 30) : r(45, 60)),
         gradTo: hsl(h2, r(60, 90), dark ? r(30, 50) : r(55, 70)),
         gradAngle: pick([90, 120, 135, 160, 180, 210]),
-        animate: Math.random() < 0.3,
+        animate: !glass && Math.random() < 0.3,
         dim: dark ? Math.round(r(0, 20)) : Math.round(r(15, 35)),
         blur: 0
       },
       panels: { enabled: true, color: hsl(h, r(20, 40), r(6, 12)), opacity: Math.round(r(60, 85)), radius: pick([10, 14, 18, 22, 26]), glass: true },
-      glass: { enabled: glass, style: pick(["clear", "clear", "light", "dark"]), blur: Math.round(r(16, 30)), refraction: true, shine: true, bars: true },
+      glass: { enabled: glass, style: pick(["clear", "clear", "light", "dark"]), blur: Math.round(r(16, 30)), refraction: false, shine: true, bars: true },
       effects: { type: Math.random() < 0.35 ? pick(["snow", "stars", "bubbles", "fireflies", "sakura"]) : "none", density: 40, speed: 100, front: false }
     };
   }
@@ -342,9 +342,20 @@
   const storageGet = (keys) => new Promise((r) => chrome.storage.local.get(keys, r));
   const storageSet = (obj) => new Promise((r) => chrome.storage.local.set(obj, r));
 
+  // One-off fix for older versions: liquid refraction and an animated gradient under glass
+  // made some computers lag badly, so they're switched off once.
+  const PERF_VERSION = 1;
   async function load() {
     const data = await storageGet([KEY]);
-    return merge(clone(DEFAULTS), data[KEY] || {});
+    const saved = data[KEY] || {};
+    const s = merge(clone(DEFAULTS), saved);
+    if ((saved._perf || 0) < PERF_VERSION) {
+      s._perf = PERF_VERSION;
+      s.glass.refraction = false;
+      if (s.glass.enabled) s.bg.animate = false;
+      if (data[KEY]) await storageSet({ [KEY]: s });
+    }
+    return s;
   }
   const save = (settings) => storageSet({ [KEY]: settings });
 

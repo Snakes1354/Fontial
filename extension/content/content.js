@@ -146,8 +146,8 @@
     out.push(`${G} #fontial-widget .fw-time{color:inherit;}`);
     out.push(`${G} #fontial-widget .fw-notes{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.25);}`);
     // pills, floating button, edit UI
+    // small pills get no backdrop blur of their own: dozens of blurred layers is what makes glass slow
     const pill = `background:rgba(255,255,255,${g.style === "dark" ? .10 : .18})!important;border:1px solid rgba(255,255,255,.35)!important;` +
-      `-webkit-backdrop-filter:blur(12px) saturate(180%);backdrop-filter:blur(12px) saturate(180%);` +
       `box-shadow:inset 0 1px 1px rgba(255,255,255,.6),0 4px 14px rgba(0,0,0,.18)!important;color:#fff!important;`;
     out.push(`${G} :is(#fontial-widget .fw-links a,#fontial-fab,#fontial-editbar,#fontial-editbar button:not(.fe-done),.fontial-toolbar,.fontial-toolbar button){${pill}}`);
     out.push(`${G} #fontial-editbar{border-radius:22px!important;} ${G} .fontial-toolbar{border-radius:14px!important;}`);
@@ -158,7 +158,7 @@
         `-webkit-backdrop-filter:${backdrop}!important;backdrop-filter:${backdrop}!important;border-color:rgba(255,255,255,.2)!important;}`);
       out.push(`${T} .rbx-header{box-shadow:inset 0 -1px 0 rgba(255,255,255,.35),0 6px 24px rgba(0,0,0,.18)!important;}`);
       out.push(`${T} :is(.btn-primary-md,.btn-primary-lg,.btn-growth-md,.btn-growth-lg,.btn-secondary-md,.btn-control-md,.btn-control-sm,.btn-secondary-xs){${pill}border-radius:999px!important;}`);
-      out.push(`${T} :is(.input-field,.form-control,input.navbar-search-input,.navbar-search input){background:rgba(255,255,255,.14)!important;border:1px solid rgba(255,255,255,.3)!important;border-radius:999px!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);}`);
+      out.push(`${T} :is(.input-field,.form-control,input.navbar-search-input,.navbar-search input){background:rgba(255,255,255,.14)!important;border:1px solid rgba(255,255,255,.3)!important;border-radius:999px!important;}`);
     }
     return out.join("\n");
   }
@@ -226,7 +226,8 @@
     if (b.type === "color") color = safeColor(b.color, "#000");
     if (b.type === "gradient") {
       image = `linear-gradient(${clamp(b.gradAngle, 0, 360)}deg, ${safeColor(b.gradFrom, "#000")}, ${safeColor(b.gradTo, "#000")})`;
-      if (b.animate) { size = "300% 300%"; anim = "fontial-pan 18s ease infinite"; }
+      // a moving background under glass forces every glass panel to re-blur each frame, so it stays still
+      if (b.animate && !(S.glass && S.glass.enabled)) { size = "300% 300%"; anim = "fontial-pan 18s ease infinite"; }
     }
     if (b.type === "image") image = cssUrl(b.imageUrl) || "none";
     if (b.type === "upload") image = cssUrl(bgImage) || "none";
@@ -564,6 +565,7 @@
     reportDetected();
     ensureWidget();
     ensureEditUi();
+    if (home) writeDebug();
     if (F.extras) {
       F.extras.apply(S, {
         home,
@@ -573,10 +575,54 @@
     }
   }
 
+  // ---------- debug info (for "Copy debug info" in the popup) ----------
+  // Only page structure: tag names, ids and classes. No text, names or numbers from the page.
+  let lastDebug = "";
+  let debugAt = 0;
+  function skeleton(el, depth) {
+    if (!el || depth < 0) return null;
+    const cls = typeof el.className === "string" ? el.className.trim().split(/\s+/).filter(Boolean).slice(0, 4).join(".") : "";
+    const name = el.tagName.toLowerCase() + (el.id ? "#" + el.id : "") + (cls ? "." + cls : "");
+    const kids = [...el.children].filter((c) => !/^(SCRIPT|STYLE|LINK|META|svg)$/i.test(c.tagName));
+    if (!kids.length || depth === 0) return kids.length ? `${name} (+${kids.length})` : name;
+    const shown = kids.slice(0, 12).map((c) => skeleton(c, depth - 1));
+    if (kids.length > 12) shown.push(`… ${kids.length - 12} more`);
+    return { [name]: shown };
+  }
+  function writeDebug() {
+    if (Date.now() - debugAt < 5000) return;
+    debugAt = Date.now();
+    const root = homeRoot();
+    const hidden = (el) => !el || getComputedStyle(el).display === "none";
+    const info = {
+      version: chrome.runtime.getManifest().version,
+      path: location.pathname,
+      home: isHome(),
+      root: root ? root.tagName.toLowerCase() + (root.id ? "#" + root.id : "") + (root.className && typeof root.className === "string" ? "." + root.className.trim().split(/\s+/).join(".") : "") : null,
+      rootSize: root ? [Math.round(root.getBoundingClientRect().width), Math.round(root.getBoundingClientRect().height)] : null,
+      rootHidden: root ? hidden(root) : null,
+      h2: root ? root.querySelectorAll("h2").length : 0,
+      sections: sections.map((s) => ({ key: s.key, tag: s.el.tagName.toLowerCase(), cls: String(s.el.className).slice(0, 80), h: Math.round(s.el.getBoundingClientRect().height), hidden: hidden(s.el) })),
+      widget: !!document.getElementById("fontial-widget"),
+      htmlClass: html.className,
+      gameLinks: document.querySelectorAll("a[href*='/games/']").length,
+      skeleton: skeleton(document.getElementById("container-main") || document.body, 6)
+    };
+    const json = JSON.stringify(info);
+    if (json !== lastDebug) { lastDebug = json; F.storageSet({ fontial_debug: info }); }
+  }
+
   let scanTimer = null;
+  // Roblox changes the page constantly while it loads, so re-scan at most about once a second,
+  // and only when the browser is idle.
+  let lastScan = 0;
   function scheduleScan() {
     if (scanTimer) return;
-    scanTimer = setTimeout(() => { scanTimer = null; applyAll(); }, 250);
+    const wait = Math.max(300, 1000 - (Date.now() - lastScan));
+    scanTimer = setTimeout(() => {
+      const run = () => { scanTimer = null; lastScan = Date.now(); applyAll(); };
+      if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 1000 }); else run();
+    }, wait);
   }
 
   const observer = new MutationObserver((records) => {
