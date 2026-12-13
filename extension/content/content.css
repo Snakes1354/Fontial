@@ -392,3 +392,40 @@ html.fontial-grid-on .fontial-grid-wrap {
 html.fontial-grid-on .fontial-section :is(.scroller, [class*="scroll-arrow"], [class*="scroller-"], [class*="carousel-btn"], [class*="ScrollButton"], [class*="scroll-button"], button[aria-label*="croll"], button[aria-label="Next"], button[aria-label="Previous"]) {
   display: none !important;
 }
+
+/* ---------- tidy game pages ---------- */
+html.fontial-gamepage [data-fontial-tidy] { display: none !important; }
+html.fg-ads :is(.abp, .abp-container, [id*="Skyscraper-Abp"], [id*="Leaderboard-Abp"], .ad-container, .ads-container, iframe[data-js-adtype], [class*="sponsored-ad"], #sponsored-ad) {
+  display: none !important;
+}
+html.fg-play :is(#game-details-play-button-container button, .btn-common-play-game-lg, [data-testid="play-button"]) {
+  min-height: 64px !important;
+  font-size: 20px !important;
+  border-radius: 16px !important;
+  box-shadow: 0 0 0 0 rgba(var(--fontial-accent-rgb, 0, 176, 111), .55), 0 10px 28px rgba(0, 0, 0, .3) !important;
+  animation: fontial-play-glow 2.4s ease-in-out infinite;
+  transition: transform .15s !important;
+}
+html.fg-play :is(#game-details-play-button-container button, .btn-common-play-game-lg, [data-testid="play-button"]):hover { transform: scale(1.03); }
+@keyframes fontial-play-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(var(--fontial-accent-rgb, 0, 176, 111), .5), 0 10px 28px rgba(0, 0, 0, .3); }
+  50% { box-shadow: 0 0 0 10px rgba(var(--fontial-accent-rgb, 0, 176, 111), 0), 0 10px 28px rgba(0, 0, 0, .3); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.fg-play :is(#game-details-play-button-container button, .btn-common-play-game-lg, [data-testid="play-button"]) { animation: none; }
+}
+.fontial-gp-pin {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(var(--fontial-accent-rgb, 0, 162, 255), .6);
+  background: rgba(var(--fontial-accent-rgb, 0, 162, 255), .14);
+  color: inherit;
+  font: 700 14px system-ui, sans-serif;
+  cursor: pointer;
+  transition: background .15s;
+}
+.fontial-gp-pin:hover { background: rgba(var(--fontial-accent-rgb, 0, 162, 255), .3); }
+.fontial-gp-pin.on { border-color: #ffd23f; color: #ffd23f; background: rgba(255, 210, 63, .12); }
