@@ -1,11 +1,18 @@
-// Fontial background worker: playtime tracking, break reminders and the first-run setup guide.
+// Fontial background worker: playtime tracking, break reminders, day/night theme switching
+// and the first-run setup guide.
 // Once a minute it asks Roblox whether you're in a game (the same "presence" your friends see).
 
 const GAME_KEY = "fontial_play_game";   // { "YYYY-MM-DD": seconds in game }
 const STATE_KEY = "fontial_play_state"; // { sessionStart, lastInGame, reminded, lastStatus }
 const USER_KEY = "fontial_user";        // { id } written by the content script
 const SETTINGS_KEY = "fontial_settings";
+const PROFILES_KEY = "fontial_profiles";      // saved themes: [{ name, look, image? }]
+const IMG_KEY = "fontial_bgImage";
+const SCHEDULE_KEY = "fontial_schedule_last"; // "day|Theme name" last applied by the schedule
 const TICK = 1; // minutes
+
+// Chrome runs this as a service worker; Firefox loads shared/defaults.js first from the manifest.
+if (typeof importScripts === "function" && !globalThis.FONTIAL) importScripts("shared/defaults.js");
 
 let csrf = "";
 
@@ -94,13 +101,40 @@ async function tick() {
   await set({ [STATE_KEY]: st });
 }
 
+// Day & night themes: when the schedule crosses into the other half of the day (or you pick a
+// different theme for the current half), switch to that saved theme once. You can still change
+// things by hand in between; the next switch happens at the next boundary.
+async function themeTick() {
+  const all = await get([SETTINGS_KEY, PROFILES_KEY, SCHEDULE_KEY]);
+  const s = all[SETTINGS_KEY];
+  const F = globalThis.FONTIAL;
+  if (!s || !s.schedule || !s.schedule.enabled || !F) return;
+  const slot = F.scheduleSlot(s.schedule);
+  const name = s.schedule[slot];
+  const marker = `${slot}|${name}`;
+  if (!name || all[SCHEDULE_KEY] === marker) return;
+  const profile = (Array.isArray(all[PROFILES_KEY]) ? all[PROFILES_KEY] : []).find((p) => p.name === name);
+  if (!profile) return;
+  const next = F.applyLook(F.merge(F.clone(F.DEFAULTS), s), profile.look);
+  const out = { [SETTINGS_KEY]: next, [SCHEDULE_KEY]: marker };
+  if (profile.image) out[IMG_KEY] = profile.image;
+  await set(out);
+}
+
 function schedule() {
   chrome.alarms.get("fontial-tick", (a) => {
     if (!a) chrome.alarms.create("fontial-tick", { periodInMinutes: TICK, delayInMinutes: 0.1 });
   });
 }
 
-chrome.alarms.onAlarm.addListener((a) => { if (a.name === "fontial-tick") tick(); });
+chrome.alarms.onAlarm.addListener((a) => {
+  if (a.name !== "fontial-tick") return;
+  themeTick().catch(() => {});
+  tick();
+});
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && (changes[SETTINGS_KEY] || changes[PROFILES_KEY])) themeTick().catch(() => {});
+});
 chrome.runtime.onStartup.addListener(schedule);
 chrome.runtime.onInstalled.addListener((details) => {
   schedule();

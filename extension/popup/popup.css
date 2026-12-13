@@ -65,6 +65,11 @@ input[type=text], input[type=url], select, textarea {
   padding: 7px 9px; font: inherit; outline: none;
 }
 .row:not(.col) input[type=text], .row select { flex: 0 1 190px; min-width: 0; }
+input[type=time] {
+  background: var(--panel); color: var(--text); color-scheme: dark;
+  border: 1px solid var(--line); border-radius: 8px; padding: 6px 7px; font: inherit; outline: none;
+}
+.row select.scheduleTheme { flex: 0 1 150px; }
 input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 textarea { resize: vertical; width: 100%; }
 .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }

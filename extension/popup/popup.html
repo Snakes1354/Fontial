@@ -47,6 +47,12 @@
         <input type="text" id="profileName" placeholder="Name this look, e.g. Christmas" maxlength="30">
         <button class="btn" id="profileSave">Save current</button>
       </div>
+      <div class="row"><label><input type="checkbox" data-path="schedule.enabled"> <b>Day &amp; night themes</b> <small>switch automatically</small></label></div>
+      <div class="group" data-show="schedule.enabled=true">
+        <div class="row"><label>☀️ From</label><input type="time" data-path="schedule.dayAt"><select data-path="schedule.day" class="scheduleTheme"></select></div>
+        <div class="row"><label>🌙 From</label><input type="time" data-path="schedule.nightAt"><select data-path="schedule.night" class="scheduleTheme"></select></div>
+        <p class="hint" id="scheduleHint">Pick two of your saved themes. Fontial switches at those times, and you can still change things in between.</p>
+      </div>
 
       <h3>Share a theme</h3>
       <div class="row btns">

@@ -64,6 +64,7 @@
     renderSections();
     renderPins();
     renderPlay();
+    renderSchedule();
     $("#streamerChip").classList.toggle("on", !!S.streamer.enabled);
   }
 
@@ -264,7 +265,22 @@
   });
 
   // ---------- saved themes (profiles) ----------
+  function renderSchedule() {
+    for (const sel of $$(".scheduleTheme")) {
+      const current = F.getPath(S, sel.dataset.path) || "";
+      const names = profiles.map((p) => p.name);
+      if (current && !names.includes(current)) names.push(current);
+      sel.replaceChildren(new Option("Choose a saved theme…", ""), ...names.map((n) =>
+        new Option(profiles.some((p) => p.name === n) ? n : `${n} (deleted)`, n)));
+      sel.value = current;
+    }
+    $("#scheduleHint").textContent = profiles.length < 2
+      ? "Save at least two themes above (for example a light one and a dark one), then pick them here."
+      : `Fontial switches at those times, and you can still change things in between. Right now it's ${F.scheduleSlot(S.schedule) === "day" ? "☀️ day" : "🌙 night"}.`;
+  }
+
   function renderProfiles() {
+    renderSchedule();
     $("#profileEmpty").hidden = profiles.length > 0;
     $("#profileList").replaceChildren(...profiles.map((p, i) => {
       const wrap = document.createElement("span");

@@ -139,6 +139,15 @@
       hotkey: true    // Alt+Shift+S toggles it on roblox.com
     },
 
+    // Switch between two saved themes by time of day
+    schedule: {
+      enabled: false,
+      day: "",          // saved theme name used from dayAt
+      night: "",        // saved theme name used from nightAt
+      dayAt: "07:00",
+      nightAt: "19:00"
+    },
+
     showEditButton: true,
     customCss: ""
   };
@@ -237,7 +246,7 @@
   }
 
   // A "look" is everything visual: it leaves out your layout, pins, notes and privacy settings.
-  const NOT_LOOK = ["enabled", "sections", "notes", "pins", "streamer"];
+  const NOT_LOOK = ["enabled", "sections", "notes", "pins", "streamer", "schedule"];
   function lookOf(settings) {
     const look = clone(settings);
     for (const k of NOT_LOOK) delete look[k];
@@ -334,6 +343,18 @@
     }, clone(p));
   }
 
+  // Which half of the day/night schedule a time falls in ("day" or "night")
+  const toMinutes = (t) => {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || ""));
+    return m ? (Number(m[1]) % 24) * 60 + Math.min(59, Number(m[2])) : null;
+  };
+  function scheduleSlot(schedule, date = new Date()) {
+    const d = toMinutes(schedule && schedule.dayAt), n = toMinutes(schedule && schedule.nightAt);
+    if (d == null || n == null || d === n) return "day";
+    const now = date.getHours() * 60 + date.getMinutes();
+    return d < n ? (now >= d && now < n ? "day" : "night") : (now >= n && now < d ? "night" : "day");
+  }
+
   const KEY = "fontial_settings";
   const PROFILES_KEY = "fontial_profiles";
   const IMG_KEY = "fontial_bgImage";
@@ -350,7 +371,7 @@
 
   globalThis.FONTIAL = {
     DEFAULTS, PRESETS, FONTS, KEY, IMG_KEY, DETECTED_KEY, PROFILES_KEY,
-    lookOf, applyLook, encodeLook, decodeLook, surpriseLook, presetLook,
+    lookOf, applyLook, encodeLook, decodeLook, surpriseLook, presetLook, scheduleSlot,
     merge, clone, getPath, setPath, load, save, storageGet, storageSet
   };
 })();

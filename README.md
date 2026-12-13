@@ -17,6 +17,7 @@ A browser extension that lets you customise your whole Roblox homepage (roblox.c
 - **Setup guide**: a three-step welcome page opens when you first install. Run it again from More in the popup.
 - **Tidy game pages**: on roblox.com/games/… pages, hide ads and Recommended lists (and optionally social links and badges), make the Play button bigger and glowing, and pin the game to your homepage with one click
 - **Saved themes**: save complete looks and switch between them in one click
+- **Day & night themes**: pick two saved themes and the times to use them, and Fontial switches between them automatically (for example a light look from 7:00 and a dark one from 19:00)
 - **Share codes**: copy your theme as a short `FONTIAL-…` code that friends can paste to get the same look
 - **Themes**: 8 one-click presets (Liquid Glass, Midnight, Sunset, Ocean, Forest, Candy, Mono, Roblox Default)
 - **Background**: solid colour, gradient (can animate), image from a URL, or **your own uploaded picture**. Darken and blur sliders.
@@ -47,7 +48,7 @@ If it says **"Load unpacked failed"** or **"Manifest file is missing"**, you pic
 
 - **Storage / unlimited storage**: your settings, uploaded backgrounds, saved themes and playtime
 - **roblox.com sites**: change the homepage, and read your friends' online status and your own for the playtime tracker
-- **Alarms**: check your status once a minute for playtime
+- **Alarms**: check your status once a minute for playtime, and switch day/night themes on time
 - **Notifications**: break reminders (only if you turn them on)
 
 Fontial only talks to Roblox and, if you choose a Google Font, Google Fonts. Your data stays in your browser.
@@ -65,7 +66,7 @@ Fontial only talks to Roblox and, if you choose a Google Font, Google Fonts. You
 extension/
   manifest.json        Manifest V3
   shared/defaults.js   settings model, presets, storage helpers
-  background.js        playtime tracking, break reminders, opens the setup guide
+  background.js        playtime tracking, break reminders, day/night theme switching, opens the setup guide
   welcome/             first-run setup guide
   content/extras.js    effects, pinned games, streamer mode, friends online, playtime, grid
   content/content.js   applies the theme, finds rows, widgets, edit mode
