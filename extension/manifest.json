@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Fontial – Roblox Homepage Customizer",
   "short_name": "Fontial",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Customise your whole Roblox homepage: themes, backgrounds, fonts, greeting & clock widget, quick links, and hide or reorder rows.",
   "permissions": [
     "storage",
@@ -58,6 +58,7 @@
   "background": {
     "service_worker": "background.js",
     "scripts": [
+      "shared/defaults.js",
       "background.js"
     ]
   }
