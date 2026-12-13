@@ -588,6 +588,91 @@
     }
   }
 
+
+  // =====================================================================
+  // Tidy game pages
+  // =====================================================================
+  const isGamePage = () => /^\/(?:[a-z]{2}(?:-[a-z]{2,4})?\/)?games\/\d+/i.test(location.pathname);
+  const TIDY_RULES = [
+    ["rec", "hideRecommended", /^(recommended|you might also like|similar experiences|people also join|more like this)/i],
+    ["badges", "hideBadges", /^badges\b/i],
+    ["social", "hideSocial", /^(social links|join the community|connect with)/i]
+  ];
+
+  function applyGamePage(ctx) {
+    const G = S.gamePage || {};
+    const on = S.enabled && G.tidy && isGamePage();
+    html.classList.toggle("fontial-gamepage", !!on);
+    html.classList.toggle("fg-ads", !!(on && G.hideAds));
+    html.classList.toggle("fg-play", !!(on && G.bigPlay));
+    if (!on) {
+      document.querySelectorAll("[data-fontial-tidy]").forEach((el) => el.removeAttribute("data-fontial-tidy"));
+      document.querySelectorAll(".fontial-gp-pin").forEach((el) => el.remove());
+      return;
+    }
+
+    // find sections by their heading, like on the homepage, so it survives Roblox redesigns
+    const root = document.querySelector("#game-detail-page, #container-main, main") || document.body;
+    const heads = [...root.querySelectorAll("h2, h3")].filter((h) => !isOursEl(h));
+    for (const h of heads) {
+      const text = (h.textContent || "").replace(/\s+/g, " ").trim();
+      const rule = TIDY_RULES.find(([, , re]) => re.test(text));
+      let el = h;
+      while (el.parentElement && el.parentElement !== root && el.parentElement !== document.body) {
+        const parent = el.parentElement;
+        if (heads.some((o) => o !== h && parent.contains(o))) break;
+        el = parent;
+      }
+      // never hide anything that holds the Play button or the game title
+      const safe = !el.querySelector("#game-details-play-button-container, [data-testid='play-button-container'], h1, .game-name");
+      const want = rule && G[rule[1]] && safe ? rule[0] : null;
+      if (want) { if (el.getAttribute("data-fontial-tidy") !== want) el.setAttribute("data-fontial-tidy", want); }
+      else if (el.hasAttribute("data-fontial-tidy")) el.removeAttribute("data-fontial-tidy");
+    }
+    // well-known containers, in case a section has no heading
+    const known = { rec: "#recommended-games-container, .game-recommendations, [data-testid*='recommend']", badges: "#game-badges-container", social: "#game-social-links, .game-social-links" };
+    for (const [key, sel] of Object.entries(known)) {
+      const prop = TIDY_RULES.find(([k]) => k === key)[1];
+      document.querySelectorAll(sel).forEach((el) => {
+        if (G[prop]) el.setAttribute("data-fontial-tidy", key);
+        else if (el.getAttribute("data-fontial-tidy") === key) el.removeAttribute("data-fontial-tidy");
+      });
+    }
+
+    // ☆ Pin to homepage, next to the Play button
+    const id = (/\/games\/(\d+)/.exec(location.pathname) || [])[1];
+    const playWrap = document.querySelector("#game-details-play-button-container, [data-testid='play-button-container'], .game-details-play-button-container");
+    let pin = document.querySelector(".fontial-gp-pin");
+    if (!G.pinButton || !id || !playWrap || !S.pins.enabled) { pin && pin.remove(); return; }
+    if (!pin) {
+      pin = document.createElement("button");
+      pin.type = "button";
+      pin.className = "fontial-gp-pin fontial-ui";
+    }
+    if (pin.previousElementSibling !== playWrap) playWrap.after(pin);
+    const pinned = isPinned(id);
+    const label = pinned ? "★ Pinned to your homepage" : "☆ Pin to homepage";
+    if (pin.textContent !== label) pin.textContent = label;
+    pin.classList.toggle("on", pinned);
+  }
+
+  function gameName() {
+    const h = document.querySelector(".game-name, #game-detail-page h1, h1");
+    return ((h && h.textContent) || document.title.split(" - ")[0] || "").replace(/\s+/g, " ").trim();
+  }
+
+  document.addEventListener("click", (e) => {
+    const t = e.target instanceof Element ? e.target.closest(".fontial-gp-pin") : null;
+    if (!t || !S) return;
+    e.preventDefault();
+    const id = (/\/games\/(\d+)/.exec(location.pathname) || [])[1];
+    if (!id) return;
+    // the picture is filled in from Roblox's game icon the next time the homepage loads
+    togglePin({ id, name: gameName().slice(0, 60) || `Game ${id}`, thumb: "" });
+  }, true);
+
+  const isOursEl = (el) => !!el.closest(".fontial-ui, #fontial-widget");
+
   let currentHome = false;
   const isHomeNow = () => currentHome;
 
@@ -608,6 +693,7 @@
       applyGrid(ctx);
       applyFriends(ctx);
       renderPlaytime();
+      applyGamePage(ctx);
     }
   };
 })();
