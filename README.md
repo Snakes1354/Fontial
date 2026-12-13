@@ -15,6 +15,7 @@ A browser extension that lets you customise your whole Roblox homepage (roblox.c
 - **Playtime tracker**: how long you've played today and this week, a 7-day chart in the popup, and optional break reminders
 - **Grid layout**: show game rows as a wrapping grid instead of sideways carousels, with tile size and games-per-row options
 - **Setup guide**: a three-step welcome page opens when you first install. Run it again from More in the popup.
+- **Tidy game pages**: on roblox.com/games/… pages, hide ads and Recommended lists (and optionally social links and badges), make the Play button bigger and glowing, and pin the game to your homepage with one click
 - **Saved themes**: save complete looks and switch between them in one click
 - **Share codes**: copy your theme as a short `FONTIAL-…` code that friends can paste to get the same look
 - **Themes**: 8 one-click presets (Liquid Glass, Midnight, Sunset, Ocean, Forest, Candy, Mono, Roblox Default)

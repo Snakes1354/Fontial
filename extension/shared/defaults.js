@@ -113,6 +113,17 @@
     },
 
     // Pinned favourite games (shown under the greeting)
+    // Tidy game pages (roblox.com/games/...)
+    gamePage: {
+      tidy: true,
+      hideAds: true,
+      hideRecommended: true,
+      hideSocial: false,
+      hideBadges: false,
+      bigPlay: true,
+      pinButton: true
+    },
+
     pins: {
       enabled: true,
       showPinButtons: true,
