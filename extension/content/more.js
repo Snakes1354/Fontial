@@ -106,6 +106,19 @@
     if (input.placeholder !== ph) input.placeholder = ph;
   }
 
+  // Mouse wheel scrolls the sideways rows (friends, pins, recently played) instead of the page,
+  // until the row reaches its end.
+  document.addEventListener("wheel", (e) => {
+    const t = e.target instanceof Element ? e.target.closest("#fontial-widget .fw-pins-track, #fontial-widget .fw-friends-track") : null;
+    if (!t || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    const max = t.scrollWidth - t.clientWidth;
+    if (max <= 0) return;
+    const dy = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY;
+    if ((dy < 0 && t.scrollLeft <= 0) || (dy > 0 && t.scrollLeft >= max - 1)) return;
+    e.preventDefault();
+    t.scrollLeft += dy;
+  }, { passive: false });
+
   // "/" jumps to the search box, like on many sites
   document.addEventListener("keydown", (e) => {
     if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;

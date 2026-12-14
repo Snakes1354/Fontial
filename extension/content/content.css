@@ -95,7 +95,7 @@
   border: 0;
   border-radius: 999px;
   background: var(--fontial-accent, #00a2ff);
-  color: #fff;
+  color: var(--fontial-on-accent, #fff);
   font: 600 14px/1 system-ui, sans-serif;
   box-shadow: 0 6px 20px rgba(0, 0, 0, .35);
   cursor: pointer;
@@ -183,7 +183,7 @@ html.fontial-on.fontial-editing .fontial-section.fontial-section {
 /* ---------- pinned games ---------- */
 #fontial-widget .fw-pins { flex: 1 1 100%; min-width: 0; margin-top: 4px; }
 #fontial-widget .fw-pins-title { font-size: 13px; font-weight: 700; opacity: .8; margin-bottom: 8px; color: inherit; }
-#fontial-widget .fw-pins-track { display: flex; gap: 12px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: thin; }
+#fontial-widget .fw-pins-track { display: flex; gap: 12px; overflow-x: auto; padding: 2px 2px 8px; }
 #fontial-widget .fw-pin {
   position: relative;
   flex: 0 0 116px;
@@ -218,7 +218,7 @@ html.fontial-on.fontial-editing .fontial-section.fontial-section {
   border-radius: 8px;
   font-size: 12px;
   font-weight: 700;
-  color: #fff !important;
+  color: var(--fontial-on-accent, #fff) !important;
   text-decoration: none !important;
   background: var(--fontial-accent, #00a2ff);
 }
@@ -299,7 +299,7 @@ html.fs-friends :is(.friends-carousel-display-name, .friend-name, .friends-carou
 #fontial-widget .fw-friends { order: 11; flex: 1 1 100%; min-width: 0; }
 
 /* ---------- friends online ---------- */
-#fontial-widget .fw-friends-track { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: thin; }
+#fontial-widget .fw-friends-track { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 8px; }
 #fontial-widget .fw-friend {
   flex: 0 0 auto;
   display: flex;
@@ -341,7 +341,7 @@ html.fs-friends :is(.friends-carousel-display-name, .friend-name, .friends-carou
   border-radius: 8px;
   font-size: 12px;
   font-weight: 700;
-  color: #fff !important;
+  color: var(--fontial-on-accent, #fff) !important;
   text-decoration: none !important;
   background: var(--fontial-accent, #00a2ff);
 }
@@ -454,7 +454,7 @@ html.fg-play :is(#game-details-play-button-container button, .btn-common-play-ga
 }
 #fontial-widget .fw-search-type option { color: #111; }
 #fontial-widget .fw-search-go {
-  background: var(--fontial-accent, #00a2ff); color: #fff; border: 0; border-radius: 999px;
+  background: var(--fontial-accent, #00a2ff); color: var(--fontial-on-accent, #fff) !important; border: 0; border-radius: 999px;
   padding: 8px 16px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
 }
 #fontial-widget .fw-search-go:hover { filter: brightness(1.1); }
@@ -495,3 +495,17 @@ html.fontial-glass .fontial-servers {
   background: #00b06f; color: #fff !important; text-decoration: none !important;
 }
 .fontial-servers .fs-join:hover { filter: brightness(1.1); }
+
+html.fontial-glass #fontial-widget .fw-search-go { background: rgba(255, 255, 255, .28); color: #fff !important; border: 1px solid rgba(255, 255, 255, .5); box-shadow: inset 0 1px 1px rgba(255, 255, 255, .5); }
+html.fontial-glass #fontial-widget .fw-search-go:hover { background: rgba(255, 255, 255, .4); }
+
+/* ---------- Scrollbars ----------
+   Slim, rounded and see-through instead of Windows' thick grey bars with arrows. */
+#fontial-widget ::-webkit-scrollbar { height: 6px; width: 6px; }
+#fontial-widget ::-webkit-scrollbar-track { background: transparent; }
+#fontial-widget ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .22); border-radius: 999px; }
+#fontial-widget :hover::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .45); }
+#fontial-widget ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+@supports not selector(::-webkit-scrollbar) {
+  #fontial-widget .fw-pins-track, #fontial-widget .fw-friends-track { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .35) transparent; }
+}

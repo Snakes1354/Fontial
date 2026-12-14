@@ -53,6 +53,9 @@
     const p = S.panels;
     const radius = clamp(p.radius, 0, 40);
 
+    const on = parseInt(accent.slice(1), 16);
+    const lum = /^#[0-9a-f]{6}$/i.test(accent) ? (0.2126 * (on >> 16 & 255) + 0.7152 * (on >> 8 & 255) + 0.0722 * (on & 255)) / 255 : 0;
+    out.push(`html.fontial-on{--fontial-on-accent:${lum > 0.6 ? "#14151f" : "#ffffff"};}`);
     out.push(`html.fontial-on{--fontial-accent:${accent};--fontial-accent-rgb:${hexToRgb(accent)};--fontial-text:${text};--fontial-radius:${radius}px;--fontial-panel:rgba(${hexToRgb(p.color)},${clamp(p.opacity, 0, 100) / 100});}`);
 
     // Background
@@ -106,6 +109,24 @@
     if (L.hideChat) out.push(`${T} :is(#chat-container,.chat-container,[data-testid="chat-container"]){display:none!important;}`);
     if (L.hideAds) out.push(`${T} :is(.abp,.abp-container,[id*="Skyscraper-Abp"],[id*="Leaderboard-Abp"],.ad-container,.ads-container,iframe[data-js-adtype]){display:none!important;}`);
     if (L.hideNativeHeader) out.push(`${H} :is(.home-header-container,.home-header,[data-testid="home-header"],#HomeContainer > .section:first-child:not(.fontial-section)){display:none!important;}`);
+
+    // Page scrollbars: slim and see-through, in your text colour. Chrome only uses the
+    // ::-webkit-scrollbar styles when an element doesn't set scrollbar-color/width itself.
+    if (S.sidebar && S.sidebar.theme) {
+      const thumb = `rgba(${hexToRgb(text)},.28)`, hover = `rgba(${hexToRgb(text)},.5)`;
+      out.push(`${T}, ${T} *{scrollbar-color:auto!important;scrollbar-width:auto!important;}`);
+      out.push(`${T} ::-webkit-scrollbar{width:10px;height:10px;background:transparent;}`);
+      out.push(`${T} ::-webkit-scrollbar-track,${T} ::-webkit-scrollbar-corner{background:transparent;}`);
+      out.push(`${T} ::-webkit-scrollbar-thumb{background:${thumb};border-radius:999px;border:3px solid transparent;background-clip:padding-box;}`);
+      out.push(`${T} ::-webkit-scrollbar-thumb:hover{background:${hover};background-clip:padding-box;}`);
+      out.push(`${T} ::-webkit-scrollbar-button{display:none;width:0;height:0;}`);
+      // the page's own scrollbar sits outside the page, so "see-through" would show black: match the background instead
+      const B = S.bg, dimA = clamp(B.dim, 0, 95) / 100;
+      const strip = B.type === "gradient" ? `linear-gradient(rgba(0,0,0,${dimA}),rgba(0,0,0,${dimA})),linear-gradient(180deg,${safeColor(B.gradFrom, "#000")},${safeColor(B.gradTo, "#000")})`
+        : B.type === "color" ? `linear-gradient(rgba(0,0,0,${dimA}),rgba(0,0,0,${dimA})),${safeColor(B.color, "#000")}` : "#14151f";
+      out.push(`${T}::-webkit-scrollbar,${T} > body::-webkit-scrollbar{background:${strip}!important;}`);
+      out.push(`@supports not selector(::-webkit-scrollbar){${T}, ${T} *{scrollbar-width:thin!important;scrollbar-color:${thumb} transparent!important;}}`);
+    }
 
     // Roblox's left sidebar (found by its links, see markSidebar)
     if (S.sidebar && S.sidebar.theme && !(S.glass && S.glass.enabled && S.glass.bars)) {
