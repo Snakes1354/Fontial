@@ -65,6 +65,8 @@
     renderSections();
     renderPins();
     renderPlay();
+    renderWalls();
+    renderAlerts();
     $("#streamerChip").classList.toggle("on", !!S.streamer.enabled);
   }
 
@@ -346,6 +348,155 @@
       return li;
     }));
   }
+
+  // ---------- wallpapers ----------
+  const wallGrid = $("#wallGrid");
+  for (const [id, label] of F.WALLPAPERS) {
+    const b = document.createElement("button");
+    b.className = "wall";
+    b.dataset.wall = id;
+    b.title = label;
+    const img = document.createElement("img");
+    img.src = `../wallpapers/${id}.svg`;
+    img.alt = "";
+    img.loading = "lazy";
+    const nm = document.createElement("span");
+    nm.textContent = label;
+    b.append(img, nm);
+    b.addEventListener("click", () => {
+      remember();
+      S.bg.type = "wallpaper";
+      S.bg.wallpaper = id;
+      render();
+      save(true);
+      status(`Wallpaper: ${label}`);
+    });
+    wallGrid.appendChild(b);
+  }
+  function renderWalls() {
+    for (const b of wallGrid.children) b.classList.toggle("on", S.bg.type === "wallpaper" && S.bg.wallpaper === b.dataset.wall);
+  }
+
+  // ---------- recently played ----------
+  const fmtTime = (sec) => { const m = Math.round((sec || 0) / 60); const h = Math.floor(m / 60); return h ? `${h}h ${m % 60}m` : `${m}m`; };
+  function renderRecentList(list) {
+    list = (Array.isArray(list) ? list : []).slice().sort((a, b) => (b.last || 0) - (a.last || 0));
+    $("#recentEmpty").hidden = list.length > 0;
+    $("#recentList").replaceChildren(...list.slice(0, 8).map((g) => {
+      const li = document.createElement("li");
+      const nm = document.createElement("span");
+      nm.className = "nm";
+      nm.textContent = g.name || `Game ${g.placeId}`;
+      nm.title = nm.textContent;
+      const t = document.createElement("span");
+      t.className = "recent-time";
+      t.textContent = fmtTime(g.seconds);
+      li.append(nm, t);
+      return li;
+    }));
+  }
+  chrome.storage.local.get("fontial_recent", (d) => renderRecentList(d.fontial_recent));
+  chrome.storage.onChanged.addListener((ch, area) => { if (area === "local" && ch.fontial_recent) renderRecentList(ch.fontial_recent.newValue); });
+  $("#recentClear").addEventListener("click", () => {
+    if (!confirm("Clear your recently played list?")) return;
+    chrome.storage.local.set({ fontial_recent: [] });
+    status("History cleared");
+  });
+
+  // ---------- friend alerts ----------
+  const MAX_ALERTS = 30;
+  let myFriends = null; // [{ id, name }]
+  let friendsLoading = false;
+  function renderAlerts() {
+    const list = S.friendAlerts.list || [];
+    $("#alertEmpty").hidden = list.length > 0;
+    $("#alertList").replaceChildren(...list.map((f) => {
+      const li = document.createElement("li");
+      const nm = document.createElement("span");
+      nm.className = "nm";
+      nm.textContent = f.name || `User ${f.id}`;
+      const rm = document.createElement("button");
+      rm.textContent = "✕";
+      rm.title = "Stop alerts for this friend";
+      rm.addEventListener("click", () => {
+        S.friendAlerts.list = list.filter((x) => String(x.id) !== String(f.id));
+        render(); save(true);
+      });
+      li.append(nm, rm);
+      return li;
+    }));
+    renderFriendPick();
+  }
+  async function rbx(url, body) {
+    let token = "";
+    for (let i = 0; i < 2; i++) {
+      const r = await fetch(url, body ? {
+        method: "POST", credentials: "include",
+        headers: { "Content-Type": "application/json", ...(token ? { "X-CSRF-TOKEN": token } : {}) },
+        body: JSON.stringify(body)
+      } : { credentials: "include" });
+      const t = r.headers.get("x-csrf-token");
+      if (r.status === 403 && t && t !== token) { token = t; continue; }
+      return r;
+    }
+    return null;
+  }
+  async function loadFriends() {
+    if (myFriends || friendsLoading) return;
+    friendsLoading = true;
+    $("#friendPickMsg").textContent = "Loading your friends…";
+    try {
+      let id = ((await F.storageGet(["fontial_user"])).fontial_user || {}).id;
+      if (!id) {
+        const r = await rbx("https://users.roblox.com/v1/users/authenticated");
+        id = r && r.ok ? (await r.json()).id : null;
+      }
+      if (!id) throw new Error("signed out");
+      const r = await rbx(`https://friends.roblox.com/v1/users/${encodeURIComponent(id)}/friends`);
+      if (!r || !r.ok) throw new Error("friends");
+      const raw = (await r.json()).data || [];
+      const names = new Map(raw.filter((f) => f.displayName || f.name).map((f) => [String(f.id), f.displayName || f.name]));
+      const missing = raw.map((f) => f.id).filter((x) => !names.has(String(x)));
+      for (let i = 0; i < missing.length; i += 100) {
+        const u = await rbx("https://users.roblox.com/v1/users", { userIds: missing.slice(i, i + 100), excludeBannedUsers: true });
+        if (u && u.ok) ((await u.json()).data || []).forEach((x) => names.set(String(x.id), x.displayName || x.name));
+      }
+      myFriends = raw.map((f) => ({ id: f.id, name: names.get(String(f.id)) || `User ${f.id}` }))
+        .sort((a, b) => a.name.localeCompare(b.name));
+      $("#friendPickMsg").textContent = myFriends.length ? "" : "You don't have any friends on Roblox yet.";
+    } catch {
+      $("#friendPickMsg").textContent = "Couldn't load your friends. Sign in on roblox.com, then reopen this.";
+    } finally {
+      friendsLoading = false;
+      renderFriendPick();
+    }
+  }
+  function renderFriendPick() {
+    const box = $("#friendPick");
+    if (!S.friendAlerts.enabled) { box.replaceChildren(); return; }
+    if (!myFriends) { loadFriends(); return; }
+    const chosen = new Set((S.friendAlerts.list || []).map((f) => String(f.id)));
+    const q = $("#friendSearch").value.trim().toLowerCase();
+    const shown = myFriends.filter((f) => !chosen.has(String(f.id)) && (!q || f.name.toLowerCase().includes(q))).slice(0, 40);
+    box.replaceChildren(...shown.map((f) => {
+      const li = document.createElement("li");
+      const nm = document.createElement("span");
+      nm.className = "nm";
+      nm.textContent = f.name;
+      const add = document.createElement("button");
+      add.textContent = "+";
+      add.title = "Alert me about this friend";
+      add.addEventListener("click", () => {
+        if ((S.friendAlerts.list || []).length >= MAX_ALERTS) { status(`Up to ${MAX_ALERTS} friends`); return; }
+        S.friendAlerts.list = (S.friendAlerts.list || []).concat({ id: f.id, name: f.name.slice(0, 40) });
+        render(); save(true);
+        status(`You'll hear about ${f.name} ✓`);
+      });
+      li.append(nm, add);
+      return li;
+    }));
+  }
+  $("#friendSearch").addEventListener("input", renderFriendPick);
 
   $("#pinAdd").addEventListener("click", () => {
     const raw = $("#pinUrl").value.trim();

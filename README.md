@@ -1,11 +1,18 @@
 # Fontial – Roblox Homepage Customizer
 
-A browser extension that lets you customise your whole Roblox homepage (roblox.com/home).
+A browser extension that lets you customise your Roblox homepage (roblox.com/home) and, if you like, every other Roblox page too.
 
 > Fan-made. Not affiliated with or endorsed by Roblox. It only changes how the site looks in your own browser.
 
 ## What you can change
 
+- **Whole-site theme**: set Theme → **Every Roblox page** and your background, colours, glass and fonts show on profiles, the avatar editor, the catalog, game pages and everywhere else
+- **Wallpapers**: 12 built-in wallpapers (Aurora, Sunset hills, Ocean, Starry night, Neon grid, Mountains, Candy, Galaxy, Misty forest, Blocks, Desert, Clouds). Pick one in the Background tab.
+- **Themed sidebar & top bar**: Roblox's left sidebar and top bar take on your theme (and Liquid Glass), with the current page highlighted
+- **Search bar**: a big search box on your homepage card for games, people, avatar items or communities. Press `/` to jump to it.
+- **Recently played**: the games you played lately, with how long you played each and a ▶ Play button
+- **Server finder**: on game pages, join a small server, a busy one, the one with the best connection, a random one, or the server a friend is in
+- **Friend alerts**: choose your best friends and get a notification when they come online or join a game
 - **Liquid Glass mode**: iPhone-style glass for the homepage cards, greeting widget, top bar, sidebar and buttons. Choose a clear, light or dark tint, set how frosted it is, and turn the shiny edges and liquid refraction on or off (refraction needs Chrome or Edge). Try it with the **Liquid Glass** preset.
 - **Animated effects**: snow, twinkling stars, bubbles, fireflies, confetti or cherry blossoms, behind or in front of the page
 - **Pinned games**: hover any game on your homepage and click ☆ to pin it to a row under the greeting with a ▶ Play button, or paste a game link in the popup
@@ -60,8 +67,8 @@ The popup's **More → Updates** section shows your version, the newest one, and
 
 - **Storage / unlimited storage**: your settings, uploaded backgrounds, saved themes, undo history and playtime
 - **roblox.com sites**: change the homepage, and read your friends' online status and your own for the playtime tracker
-- **Alarms**: check your status once a minute for playtime
-- **Notifications**: break reminders (only if you turn them on) and "new version" notices
+- **Alarms**: check your status once a minute for playtime and recently played, and your chosen friends' status for friend alerts
+- **Notifications**: break reminders and friend alerts (only if you turn them on) and "new version" notices
 
 Fontial only talks to Roblox, GitHub (to check for a new version) and, if you choose a Google Font, Google Fonts. Your data stays in your browser.
 

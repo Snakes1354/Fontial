@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Fontial – Roblox Homepage Customizer",
   "short_name": "Fontial",
-  "version": "1.6.0",
-  "description": "Customise your whole Roblox homepage: themes, backgrounds, fonts, greeting & clock widget, quick links, and hide or reorder rows.",
+  "version": "1.7.0",
+  "description": "Customise Roblox: themes, Liquid Glass, wallpapers, search bar, recently played, server finder, friend alerts and more.",
   "permissions": [
     "storage",
     "unlimitedStorage",
@@ -38,6 +38,7 @@
       "js": [
         "shared/defaults.js",
         "content/extras.js",
+        "content/more.js",
         "content/content.js"
       ],
       "css": [
@@ -57,5 +58,16 @@
   ],
   "background": {
     "service_worker": "background.js"
-  }
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "wallpapers/*.svg"
+      ],
+      "matches": [
+        "https://www.roblox.com/*",
+        "https://web.roblox.com/*"
+      ]
+    }
+  ]
 }

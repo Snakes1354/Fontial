@@ -40,7 +40,7 @@
 
   const isOurs = (node) =>
     node && node.nodeType === 1
-      ? !!node.closest("#fontial-widget, #fontial-bg, #fontial-fab, #fontial-editbar, #fontial-style, #fontial-gfont, #fontial-glass-svg, .fontial-toolbar, .fontial-ui")
+      ? !!node.closest("#fontial-widget, #fontial-bg, .fontial-servers, #fontial-fab, #fontial-editbar, #fontial-style, #fontial-gfont, #fontial-glass-svg, .fontial-toolbar, .fontial-ui")
       : !!(node && node.parentElement && isOurs(node.parentElement));
 
   // ---------- CSS ----------
@@ -107,12 +107,37 @@
     if (L.hideAds) out.push(`${T} :is(.abp,.abp-container,[id*="Skyscraper-Abp"],[id*="Leaderboard-Abp"],.ad-container,.ads-container,iframe[data-js-adtype]){display:none!important;}`);
     if (L.hideNativeHeader) out.push(`${H} :is(.home-header-container,.home-header,[data-testid="home-header"],#HomeContainer > .section:first-child:not(.fontial-section)){display:none!important;}`);
 
+    // Roblox's left sidebar (found by its links, see markSidebar)
+    if (S.sidebar && S.sidebar.theme && !(S.glass && S.glass.enabled && S.glass.bars)) {
+      out.push(`${T} :is([data-fontial-sidebar],.rbx-header){background:var(--fontial-panel)!important;${p.glass ? "backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);" : ""}border-right:1px solid rgba(255,255,255,.07)!important;}`);
+    }
+    if (S.sidebar && S.sidebar.theme) {
+      out.push(`${T} [data-fontial-sidebar] :is(a,span,div,p,li,button):not([class*="icon"]):not([class*="badge"]),${T} .rbx-header :is(a,span):not([class*="icon"]):not([class*="badge"]){color:var(--fontial-text)!important;}`);
+      out.push(`${T} [data-fontial-sidebar] a:hover{background:rgba(var(--fontial-accent-rgb),.16)!important;border-radius:10px;}`);
+      out.push(`${T} [data-fontial-sidebar] a[data-fontial-active]{background:rgba(var(--fontial-accent-rgb),.28)!important;border-radius:10px;box-shadow:inset 3px 0 0 var(--fontial-accent);}`);
+    }
+    if (L.hideSidebar) out.push(`${T} [data-fontial-sidebar]{display:none!important;}`);
+
+    // Whole-site theme: the main column of every other page becomes one card, so text stays readable
+    const P = "html.fontial-theme.fontial-sitepage :is(#fontial-none,[data-fontial-page])";
+    if (p.enabled) {
+      const glassOn = S.glass && S.glass.enabled;
+      out.push(`${P}{background:var(--fontial-panel)!important;border-radius:var(--fontial-radius)!important;padding:16px 20px!important;margin-top:14px!important;margin-bottom:24px!important;` +
+        `border:1px solid rgba(255,255,255,.07);box-shadow:0 8px 28px rgba(0,0,0,.25);box-sizing:border-box;` +
+        `${p.glass || glassOn ? "backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);" : ""}}`);
+    }
+    if (S.useTextColor) {
+      out.push(`${P} :is(h1,h2,h3,h4,h5,p,span,label,li,td,th,.text-label,.text-secondary,.font-header-1,.font-header-2,.text-name,.text-overflow,a:not([class*="btn"])):not([class*="icon"]):not([class*="btn-"]):not(input):not(:is(.dropdown-menu,.popover,.modal,[role="menu"],[role="dialog"],[role="listbox"]) *){color:var(--fontial-text)!important;}`);
+    }
+    if (p.roundThumbs) out.push(`${P} :is(.thumbnail-2d-container,.game-card-thumb-container,.item-card-thumb-container){border-radius:${Math.min(radius, 16)}px!important;overflow:hidden;}`);
+
     // Hidden / ordered sections
     out.push(`html:not(.fontial-editing) [data-fontial-hidden="1"]{display:none!important;}`);
     out.push(`html.fontial-editing [data-fontial-hidden="1"]{opacity:.35;filter:grayscale(1);}`);
     out.push(`.fontial-flex-parent{display:flex!important;flex-direction:column!important;}`);
 
     if (F.extras && F.extras.css) out.push(F.extras.css(S));
+    if (F.more && F.more.css) out.push(F.more.css(S));
     if (S.customCss) out.push(String(S.customCss).replace(/<\/?style[^>]*>/gi, ""));
     return out.join("\n");
   }
@@ -155,9 +180,10 @@
     out.push(`${G} #fontial-widget .fw-links a:hover,${G} .fontial-toolbar button:hover{background:rgba(255,255,255,.32)!important;}`);
     if (g.bars) {
       const T = "html.fontial-glass.fontial-theme";
-      out.push(`${T} :is(.rbx-header,#header .rbx-header,#navigation.rbx-left-col,.rbx-left-col){background:${fill || "rgba(255,255,255,.12)"}!important;` +
+      out.push(`${T} :is(.rbx-header,#header .rbx-header,#navigation.rbx-left-col,.rbx-left-col,[data-fontial-sidebar]){background:${fill || "rgba(255,255,255,.12)"}!important;` +
         `-webkit-backdrop-filter:${backdrop}!important;backdrop-filter:${backdrop}!important;border-color:rgba(255,255,255,.2)!important;}`);
       out.push(`${T} .rbx-header{box-shadow:inset 0 -1px 0 rgba(255,255,255,.35),0 6px 24px rgba(0,0,0,.18)!important;}`);
+      out.push(`${T} [data-fontial-sidebar]{border-right:1px solid rgba(255,255,255,.22)!important;box-shadow:inset -1px 0 0 rgba(255,255,255,.18),6px 0 24px rgba(0,0,0,.12)!important;}`);
       out.push(`${T} :is(.btn-primary-md,.btn-primary-lg,.btn-growth-md,.btn-growth-lg,.btn-secondary-md,.btn-control-md,.btn-control-sm,.btn-secondary-xs){${pill}border-radius:999px!important;}`);
       out.push(`${T} :is(.input-field,.form-control,input.navbar-search-input,.navbar-search input){background:rgba(255,255,255,.14)!important;border:1px solid rgba(255,255,255,.3)!important;border-radius:999px!important;}`);
     }
@@ -223,6 +249,7 @@
     }
     if (b.type === "image") image = cssUrl(b.imageUrl) || "none";
     if (b.type === "upload") image = cssUrl(bgImage) || "none";
+    if (b.type === "wallpaper") { image = `url("${F.wallpaperUrl(b.wallpaper)}")`; color = "#0b0d18"; }
     return { image, color, size, anim };
   }
   const needsBgLayer = () => S.bg.type !== "none" && clamp(S.bg.blur, 0, 40) > 0;
@@ -252,15 +279,7 @@
     }
     const inner = bg.firstElementChild;
     const b = S.bg;
-    let image = "none", color = "#000", size = "cover", anim = "none";
-    if (b.type === "color") color = safeColor(b.color, "#000");
-    if (b.type === "gradient") {
-      image = `linear-gradient(${clamp(b.gradAngle, 0, 360)}deg, ${safeColor(b.gradFrom, "#000")}, ${safeColor(b.gradTo, "#000")})`;
-      // a moving background under glass forces every glass panel to re-blur each frame, so it stays still
-      if (b.animate && !(S.glass && S.glass.enabled)) { size = "300% 300%"; anim = "fontial-pan 18s ease infinite"; }
-    }
-    if (b.type === "image") image = cssUrl(b.imageUrl) || "none";
-    if (b.type === "upload") image = cssUrl(bgImage) || "none";
+    const { image, color, size, anim } = bgImageAndSize();
     const blur = clamp(b.blur, 0, 40);
     Object.assign(inner.style, {
       backgroundColor: color,
@@ -271,6 +290,75 @@
       inset: blur ? `-${blur * 2}px` : "0"
     });
     bg.style.setProperty("--fontial-dim", String(clamp(b.dim, 0, 95) / 100));
+  }
+
+  // ---------- sidebar ----------
+  // Roblox's newer layout has no stable class names on its left sidebar, so it's found by what it
+  // holds: a narrow column on the left with links to Home, Avatar, Friends, Messages and so on.
+  const NAV_RE = /^\/(home|my\/avatar|users\/friends|my\/messages|inventory|communities|groups|trades?|catalog|charts|discover|users\/\d+\/profile|users\/profile|transactions|robux|giftcards|sandbox|themes|newsroom)(\/|\?|$)/i;
+  let sidebarEl = null;
+  let sidebarTried = 0;
+  let sidebarRetries = 0;
+  function findSidebar() {
+    const classic = $("#navigation.rbx-left-col") || $(".rbx-left-col");
+    if (classic) return classic;
+    const links = [...document.querySelectorAll("a[href]")].filter((a) => {
+      if (isOurs(a) || a.closest(".rbx-header, #header, header")) return false;
+      let path = "";
+      try { const u = new URL(a.href, location.href); if (!/roblox\.com$/.test(u.hostname)) return false; path = u.pathname.replace(/^\/[a-z]{2}(-[a-z]{2,4})?(?=\/)/i, ""); } catch { return false; }
+      if (!NAV_RE.test(path)) return false;
+      const r = a.getBoundingClientRect();
+      return r.width > 0 && r.left < 320 && r.right < 420;
+    });
+    if (links.length < 4) return null;
+    // the smallest box that holds them all…
+    let box = links[0].parentElement;
+    while (box && !links.every((a) => box.contains(a))) box = box.parentElement;
+    if (!box || box === document.body || box === html) return null;
+    // …widened to the full column while it stays a narrow strip on the left
+    for (let up = box.parentElement; up && up !== document.body && up !== html; up = up.parentElement) {
+      const r = up.getBoundingClientRect();
+      if (r.width > 380 || r.left > 40) break;
+      box = up;
+    }
+    const r = box.getBoundingClientRect();
+    return r.width >= 40 && r.width <= 380 && r.left < 60 ? box : null;
+  }
+  function markSidebar() {
+    const want = S.enabled && html.classList.contains("fontial-theme") && ((S.sidebar && S.sidebar.theme) || S.layout.hideSidebar || (S.glass.enabled && S.glass.bars));
+    if (!want) {
+      if (sidebarEl) { sidebarEl.removeAttribute("data-fontial-sidebar"); sidebarEl = null; }
+      document.querySelectorAll("[data-fontial-active]").forEach((a) => a.removeAttribute("data-fontial-active"));
+      return;
+    }
+    if (!sidebarEl || !sidebarEl.isConnected || (!sidebarEl.offsetWidth && !S.layout.hideSidebar)) {
+      if (sidebarEl) sidebarEl.removeAttribute("data-fontial-sidebar");
+      sidebarEl = null;
+      if (Date.now() - sidebarTried < 3000) return; // looking costs a little, so not on every change
+      sidebarTried = Date.now();
+      sidebarEl = S.layout.hideSidebar ? (document.querySelector("[data-fontial-sidebar]") || findSidebar()) : findSidebar();
+      if (sidebarEl) sidebarEl.setAttribute("data-fontial-sidebar", "");
+      else if (sidebarRetries++ < 10) setTimeout(scheduleScan, 3100); // the page may still be loading
+    }
+    if (!sidebarEl) return;
+    const here = location.pathname.replace(/\/+$/, "").toLowerCase() || "/home";
+    for (const a of sidebarEl.querySelectorAll("a[href]")) {
+      let p = "";
+      try { p = new URL(a.href, location.href).pathname.replace(/\/+$/, "").toLowerCase(); } catch {}
+      const on = !!p && p !== "/" && (here === p || (p !== "/home" && here.startsWith(p + "/")));
+      if (on !== a.hasAttribute("data-fontial-active")) a.toggleAttribute("data-fontial-active", on);
+    }
+  }
+
+  // ---------- whole-site theme ----------
+  let pageEl = null;
+  function markSitePage(home) {
+    const want = S.enabled && S.scope === "site" && !home;
+    html.classList.toggle("fontial-sitepage", want);
+    const el = want ? ($("#container-main > .content") || $("#container-main") || $("main")) : null;
+    if (pageEl && pageEl !== el) pageEl.removeAttribute("data-fontial-page");
+    pageEl = el;
+    if (el && !el.hasAttribute("data-fontial-page")) el.setAttribute("data-fontial-page", "");
   }
 
   // ---------- section detection ----------
@@ -481,7 +569,8 @@
     const G = S.greeting, Lk = S.links, N = S.notes;
     const want = S.enabled && isHome() && (G.enabled || Lk.enabled || N.enabled || G.showClock ||
       (S.pins && S.pins.enabled && S.pins.list && S.pins.list.length > 0) ||
-      (S.friendsOnline && S.friendsOnline.enabled) || (S.playtime && S.playtime.enabled && S.playtime.show));
+      (S.friendsOnline && S.friendsOnline.enabled) || (S.playtime && S.playtime.enabled && S.playtime.show) ||
+      (S.search && S.search.enabled) || (S.recent && S.recent.enabled));
     if (!want) { w && w.remove(); unpush(); return; }
     const root = homeRoot();
     if (!root || root === document.body) return;
@@ -641,6 +730,8 @@
     if (!document.body) return;
     ensureBackground();
     ensureGlassFilter();
+    markSidebar();
+    markSitePage(home);
 
     sections = S.enabled && home ? detectSections() : [];
     applySections();
@@ -648,6 +739,7 @@
     ensureWidget();
     ensureEditUi();
     if (home) writeDebug();
+    if (F.more) F.more.apply(S, { home, theme: html.classList.contains("fontial-theme") });
     if (F.extras) {
       F.extras.apply(S, {
         home,

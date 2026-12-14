@@ -36,6 +36,12 @@
   <main>
     <!-- THEME -->
     <section class="pane active" data-pane="theme">
+      <div class="site-card">
+        <div class="row"><label>🌐 <b>Theme</b></label>
+          <select data-path="scope"><option value="home">Homepage only</option><option value="site">Every Roblox page</option></select>
+        </div>
+        <p class="hint" data-show="scope=site">Your background, colours, glass and fonts now show on profiles, the avatar editor, the catalog, game pages and everywhere else.</p>
+      </div>
       <h3>Presets</h3>
       <div class="presets" id="presets"></div>
       <div class="surprise-row">
@@ -91,20 +97,18 @@
       <div class="row"><label>Corner radius</label><input type="range" min="0" max="32" data-path="panels.radius"><output data-for="panels.radius"></output></div>
       <div class="row"><label><input type="checkbox" data-path="panels.glass"> Frosted glass blur</label></div>
       <div class="row"><label><input type="checkbox" data-path="panels.roundThumbs"> Rounded game thumbnails</label></div>
-
-      <h3>Where to apply</h3>
-      <div class="row"><label>Theme applies to</label>
-        <select data-path="scope"><option value="home">Homepage only</option><option value="site">All of roblox.com</option></select>
-      </div>
     </section>
 
     <!-- BACKGROUND -->
     <section class="pane" data-pane="bg">
+      <h3>Wallpapers</h3>
+      <div class="walls" id="wallGrid"></div>
       <div class="row"><label>Type</label>
         <select data-path="bg.type">
           <option value="none">Roblox default</option>
           <option value="color">Solid colour</option>
           <option value="gradient">Gradient</option>
+          <option value="wallpaper">Wallpaper (built in)</option>
           <option value="image">Image from URL</option>
           <option value="upload">Upload your own image</option>
         </select>
@@ -171,6 +175,7 @@
         <select data-path="layout.width"><option value="default">Default</option><option value="wide">Wide</option><option value="full">Full width</option></select>
       </div>
       <div class="row"><label><input type="checkbox" data-path="layout.compact"> Compact sections</label></div>
+      <div class="row"><label><input type="checkbox" data-path="sidebar.theme"> Match the top bar &amp; sidebar to my theme</label></div>
       <h3>Game rows</h3>
       <div class="row"><label><input type="checkbox" data-path="layout.grid"> <b>Grid layout</b> <small>instead of sideways carousels</small></label></div>
       <div class="group" data-show="layout.grid=true">
@@ -183,6 +188,7 @@
       </div>
 
       <h3>Game pages</h3>
+      <div class="row"><label><input type="checkbox" data-path="servers.enabled"> <b>Server finder</b> <small>small, busy, best ping or a friend's server</small></label></div>
       <div class="row"><label><input type="checkbox" data-path="gamePage.tidy"> <b>Tidy game pages</b> <small>roblox.com/games/…</small></label></div>
       <div class="group" data-show="gamePage.tidy=true">
         <div class="row"><label><input type="checkbox" data-path="gamePage.bigPlay"> Bigger, glowing Play button</label></div>
@@ -212,6 +218,36 @@
 
     <!-- WIDGETS -->
     <section class="pane" data-pane="widgets">
+      <h3>Search bar</h3>
+      <div class="row"><label><input type="checkbox" data-path="search.enabled"> Show a search bar on my homepage</label></div>
+      <div class="row" data-show="search.enabled=true"><label>Search for</label>
+        <select data-path="search.type"><option value="games">Games</option><option value="people">People</option><option value="items">Avatar items</option><option value="communities">Communities</option></select>
+      </div>
+
+      <h3>Recently played</h3>
+      <div class="row"><label><input type="checkbox" data-path="recent.enabled"> Show games I played recently</label></div>
+      <div class="group" data-show="recent.enabled=true">
+        <ul class="sections recent-list" id="recentList"></ul>
+        <p class="hint" id="recentEmpty">Nothing yet. Play a game and it'll show up here within a minute, with how long you played.</p>
+        <div class="row"><label>Show</label>
+          <select data-path="recent.max" data-number="1"><option value="6">6</option><option value="12">12</option><option value="20">20</option><option value="30">30</option></select>
+          <button class="btn ghost" id="recentClear">Clear history</button>
+        </div>
+      </div>
+
+      <h3>Friend alerts</h3>
+      <div class="row"><label><input type="checkbox" data-path="friendAlerts.enabled"> Notify me about my best friends</label></div>
+      <div class="group" data-show="friendAlerts.enabled=true">
+        <div class="row"><label><input type="checkbox" data-path="friendAlerts.online"> When they come online</label></div>
+        <div class="row"><label><input type="checkbox" data-path="friendAlerts.game"> When they join a game</label></div>
+        <ul class="sections" id="alertList"></ul>
+        <p class="hint" id="alertEmpty">Pick the friends you want to hear about (up to 30).</p>
+        <div class="row"><input type="text" id="friendSearch" placeholder="Search your friends…" autocomplete="off"></div>
+        <ul class="sections friend-pick" id="friendPick"></ul>
+        <p class="hint" id="friendPickMsg"></p>
+        <p class="hint">Checked once a minute while Chrome is open. Click a notification to open their game.</p>
+      </div>
+
       <h3>Pinned games</h3>
       <div class="row"><label><input type="checkbox" data-path="pins.enabled"> Show pinned games on the homepage</label></div>
       <div class="row"><label><input type="checkbox" data-path="pins.showPinButtons"> Show ☆ pin button on game cards</label></div>

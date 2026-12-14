@@ -41,30 +41,62 @@ async function robloxPost(url, body) {
   return null;
 }
 
-async function myPresence() {
-  const id = await userId();
-  if (!id) return null;
-  const r = await robloxPost("https://presence.roblox.com/v1/presence/users", { userIds: [Number(id)] });
-  if (!r || !r.ok) return null;
-  const j = await r.json();
-  return (j.userPresences || [])[0] || null;
+async function presenceOf(ids) {
+  const out = new Map();
+  for (let i = 0; i < ids.length; i += 50) {
+    const r = await robloxPost("https://presence.roblox.com/v1/presence/users", { userIds: ids.slice(i, i + 50) });
+    if (!r || !r.ok) break;
+    for (const p of (await r.json()).userPresences || []) out.set(String(p.userId), p);
+  }
+  return out;
 }
 
-async function tick() {
-  const all = await get([SETTINGS_KEY, STATE_KEY, GAME_KEY]);
-  const s = all[SETTINGS_KEY] || {};
-  const pt = s.playtime || { enabled: true, remind: false, remindAfter: 60 };
-  if (s.enabled === false || pt.enabled === false) return;
+const RECENT_KEY = "fontial_recent";        // [{ universeId, placeId, name, seconds, last }]
+const FRIEND_STATE_KEY = "fontial_friend_state"; // { userId: { t, place } }
 
-  let presence = null;
-  try { presence = await myPresence(); } catch { /* offline or signed out */ }
+async function tick() {
+  const all = await get([SETTINGS_KEY, STATE_KEY, GAME_KEY, RECENT_KEY, FRIEND_STATE_KEY]);
+  const s = all[SETTINGS_KEY] || {};
+  if (s.enabled === false) return;
+  const pt = s.playtime || { enabled: true, remind: false, remindAfter: 60 };
+  const rc = s.recent || { enabled: true };
+  const fa = s.friendAlerts || {};
+  const trackMe = pt.enabled !== false || rc.enabled !== false;
+  const alertList = fa.enabled && Array.isArray(fa.list) ? fa.list.filter((f) => f && Number(f.id)).slice(0, 99) : [];
+  if (!trackMe && !alertList.length) return;
+
+  let me = null, pres = new Map();
+  try {
+    if (trackMe) me = await userId();
+    const ids = [...new Set([me, ...alertList.map((f) => f.id)].filter(Boolean).map(Number))];
+    if (ids.length) pres = await presenceOf(ids);
+  } catch { /* offline or signed out */ }
+
+  if (trackMe) await trackSelf(me ? pres.get(String(me)) || null : null, all, pt, rc);
+  if (alertList.length) await friendAlerts(alertList, pres, all[FRIEND_STATE_KEY] || {}, fa);
+}
+
+async function trackSelf(presence, all, pt, rc) {
   const now = Date.now();
   const st = all[STATE_KEY] || {};
   const inGame = !!presence && presence.userPresenceType === 2;
   st.lastStatus = presence ? presence.userPresenceType : -1;
   st.checkedAt = now;
 
-  if (inGame) {
+  if (inGame && rc.enabled !== false && (presence.rootPlaceId || presence.placeId)) {
+    const recent = Array.isArray(all[RECENT_KEY]) ? all[RECENT_KEY] : [];
+    const place = presence.rootPlaceId || presence.placeId;
+    const key = String(presence.universeId || place);
+    let g = recent.find((x) => String(x.universeId || x.placeId) === key);
+    if (!g) { g = { universeId: presence.universeId || null, placeId: place, name: "", seconds: 0, last: now }; recent.push(g); }
+    g.seconds = (g.seconds || 0) + TICK * 60;
+    g.last = now;
+    if (presence.lastLocation && !/^(website|online)$/i.test(presence.lastLocation)) g.name = String(presence.lastLocation).slice(0, 80);
+    recent.sort((a, b) => b.last - a.last);
+    await set({ [RECENT_KEY]: recent.slice(0, 30) });
+  }
+
+  if (inGame && pt.enabled !== false) {
     const games = all[GAME_KEY] || {};
     const k = dayKey();
     games[k] = (games[k] || 0) + TICK * 60;
@@ -93,6 +125,47 @@ async function tick() {
   }
   await set({ [STATE_KEY]: st });
 }
+
+// Friend alerts: compare each chosen friend's status with last minute's and say what changed.
+async function friendAlerts(list, pres, prev, fa) {
+  const next = {};
+  for (const f of list) {
+    const id = String(f.id);
+    const p = pres.get(id);
+    if (!p) { if (prev[id]) next[id] = prev[id]; continue; } // no answer this time: keep what we knew
+    const t = p.userPresenceType || 0;
+    const place = t === 2 ? String(p.rootPlaceId || p.placeId || "") : "";
+    next[id] = { t, place };
+    const old = prev[id];
+    if (!old) continue; // first look at this friend: nothing to compare with yet
+    const name = f.name || "Your friend";
+    const game = p.lastLocation && !/^(website|online)$/i.test(p.lastLocation) ? p.lastLocation : "";
+    let title = "", message = "";
+    if (fa.game !== false && t === 2 && (old.t !== 2 || (place && old.place !== place))) {
+      title = `${name} joined ${game || "a game"} 🎮`;
+      message = place ? "Click to open the game." : "They're playing now.";
+    } else if (fa.online !== false && old.t === 0 && t > 0) {
+      title = `${name} is online 🟢`;
+      message = t === 3 ? "They're in Roblox Studio." : "Say hi!";
+    }
+    if (title) {
+      chrome.notifications.create(`fontial-friend|${id}|${place}|${Date.now()}`, {
+        type: "basic", iconUrl: "icons/icon128.png", title, message, priority: 1
+      });
+    }
+  }
+  await set({ [FRIEND_STATE_KEY]: next });
+}
+
+chrome.notifications.onClicked.addListener((nid) => {
+  if (!nid.startsWith("fontial-friend|")) return;
+  const [, id, place] = nid.split("|");
+  const url = place && /^\d+$/.test(place)
+    ? `https://www.roblox.com/games/${place}`
+    : `https://www.roblox.com/users/${encodeURIComponent(id)}/profile`;
+  chrome.tabs.create({ url });
+  chrome.notifications.clear(nid);
+});
 
 function schedule() {
   chrome.alarms.get("fontial-tick", (a) => {

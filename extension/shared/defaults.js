@@ -15,7 +15,8 @@
 
     // Background
     bg: {
-      type: "gradient", // none | color | gradient | image | upload
+      type: "gradient", // none | color | gradient | wallpaper | image | upload
+      wallpaper: "aurora", // one of WALLPAPERS, built into the extension
       color: "#101225",
       gradFrom: "#1d2671",
       gradTo: "#c33764",
@@ -55,6 +56,36 @@
       enabled: true,
       max: 12,
       showStudio: false
+    },
+
+    // Search box on the homepage card
+    search: {
+      enabled: true,
+      type: "games"     // games | people | items | communities
+    },
+
+    // Recently played games (recorded while Fontial checks your playtime)
+    recent: {
+      enabled: true,
+      max: 12
+    },
+
+    // Server finder on game pages
+    servers: {
+      enabled: true
+    },
+
+    // Notifications when chosen friends come online or join a game
+    friendAlerts: {
+      enabled: false,
+      online: true,
+      game: true,
+      list: []          // [{ id, name }]
+    },
+
+    // Roblox's left sidebar
+    sidebar: {
+      theme: true       // colour it to match your theme (and glass)
     },
 
     // Playtime tracker
@@ -237,7 +268,7 @@
   }
 
   // A "look" is everything visual: it leaves out your layout, pins, notes and privacy settings.
-  const NOT_LOOK = ["enabled", "sections", "notes", "pins", "streamer"];
+  const NOT_LOOK = ["enabled", "sections", "notes", "pins", "streamer", "friendAlerts"];
   function lookOf(settings) {
     const look = clone(settings);
     for (const k of NOT_LOOK) delete look[k];
@@ -317,6 +348,7 @@
         dim: dark ? Math.round(r(0, 20)) : Math.round(r(15, 35)),
         blur: 0
       },
+      ...(Math.random() < 0.35 ? { bg: { type: "wallpaper", wallpaper: pick(WALLPAPERS)[0], dim: Math.round(r(10, 30)), blur: 0, animate: false } } : {}),
       panels: { enabled: true, color: hsl(h, r(20, 40), r(6, 12)), opacity: Math.round(r(60, 85)), radius: pick([10, 14, 18, 22, 26]), glass: true },
       glass: { enabled: glass, style: pick(["clear", "clear", "light", "dark"]), blur: Math.round(r(16, 30)), refraction: false, shine: true, bars: true },
       effects: { type: Math.random() < 0.35 ? pick(["snow", "stars", "bubbles", "fireflies", "sakura"]) : "none", density: 40, speed: 100, front: false }
@@ -333,6 +365,17 @@
       glass: { enabled: false }
     }, clone(p));
   }
+
+  // Built-in wallpapers (extension/wallpapers/<id>.svg)
+  const WALLPAPERS = [
+    ["aurora", "Aurora"], ["sunset", "Sunset hills"], ["ocean", "Ocean"], ["starry", "Starry night"],
+    ["neon", "Neon grid"], ["mountains", "Mountains"], ["candy", "Candy"], ["galaxy", "Galaxy"],
+    ["forest", "Misty forest"], ["blocks", "Blocks"], ["dunes", "Desert"], ["clouds", "Clouds"]
+  ];
+  const wallpaperUrl = (id) => {
+    const ok = WALLPAPERS.some(([w]) => w === id) ? id : WALLPAPERS[0][0];
+    return chrome.runtime.getURL(`wallpapers/${ok}.svg`);
+  };
 
   const KEY = "fontial_settings";
   const PROFILES_KEY = "fontial_profiles";
@@ -360,7 +403,7 @@
   const save = (settings) => storageSet({ [KEY]: settings });
 
   globalThis.FONTIAL = {
-    DEFAULTS, PRESETS, FONTS, KEY, IMG_KEY, DETECTED_KEY, PROFILES_KEY,
+    DEFAULTS, PRESETS, FONTS, WALLPAPERS, wallpaperUrl, KEY, IMG_KEY, DETECTED_KEY, PROFILES_KEY,
     lookOf, applyLook, encodeLook, decodeLook, surpriseLook, presetLook,
     merge, clone, getPath, setPath, load, save, storageGet, storageSet
   };
