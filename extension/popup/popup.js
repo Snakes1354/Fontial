@@ -10,10 +10,25 @@
   const $$ = (s) => [...document.querySelectorAll(s)];
 
   function status(msg) {
-    const el = $("#status");
+    const el = $("#statusText");
     el.textContent = msg;
+    $("#status").classList.add("flash");
     clearTimeout(status.t);
-    status.t = setTimeout(() => (el.textContent = "Changes apply instantly"), 1800);
+    status.t = setTimeout(() => { el.textContent = "Changes apply instantly"; $("#status").classList.remove("flash"); }, 1800);
+  }
+
+  // ---------- layout: each heading and the settings under it become one card ----------
+  for (const pane of $$(".pane")) {
+    const kids = [...pane.children];
+    let card = null;
+    for (const k of kids) {
+      if (k.tagName === "H3" || !card) {
+        card = document.createElement("div");
+        card.className = "card";
+        k.before(card);
+      }
+      card.appendChild(k);
+    }
   }
 
   function save(now) {
@@ -26,6 +41,7 @@
   $$(".tab").forEach((t) => t.addEventListener("click", () => {
     $$(".tab").forEach((x) => x.classList.toggle("active", x === t));
     $$(".pane").forEach((p) => p.classList.toggle("active", p.dataset.pane === t.dataset.tab));
+    document.querySelector("main").scrollTop = 0;
   }));
 
   // ---------- fonts ----------
@@ -48,6 +64,10 @@
       else if (document.activeElement !== el) el.value = v ?? "";
     }
     $$("output[data-for]").forEach((o) => (o.textContent = F.getPath(S, o.dataset.for)));
+    for (const r of $$('input[type="range"]')) {
+      const min = Number(r.min) || 0, max = Number(r.max) || 100;
+      r.style.setProperty("--p", `${((Number(r.value) - min) / (max - min)) * 100}%`);
+    }
     $$("[data-show]").forEach((g) => {
       const [path, val] = g.dataset.show.split("=");
       g.hidden = String(F.getPath(S, path)) !== val;
@@ -67,6 +87,7 @@
     renderPlay();
     renderWalls();
     renderAlerts();
+    renderHero();
     $("#streamerChip").classList.toggle("on", !!S.streamer.enabled);
   }
 
@@ -577,11 +598,44 @@
     } catch (err) { status(err.message); }
   });
 
+  // ---------- live preview ----------
+  let heroUpload = "";
+  function renderHero() {
+    const b = S.bg, hero = $("#hero"), bg = $("#heroBg"), card = $("#heroCard");
+    const ok = (c, d) => (/^#[0-9a-f]{6}$/i.test(c || "") ? c : d);
+    let image = "none", color = "#e9ecf2";
+    if (b.type === "color") color = ok(b.color, "#101225");
+    else if (b.type === "gradient") image = `linear-gradient(${Number(b.gradAngle) || 0}deg, ${ok(b.gradFrom, "#000")}, ${ok(b.gradTo, "#000")})`;
+    else if (b.type === "wallpaper") image = `url("../wallpapers/${encodeURIComponent(b.wallpaper || "aurora")}.svg")`;
+    else if (b.type === "image" && /^https:\/\//.test(b.imageUrl || "")) image = `url("${b.imageUrl.replace(/["\\]/g, encodeURIComponent)}")`;
+    else if (b.type === "upload" && heroUpload) image = `url("${heroUpload}")`;
+    const dim = b.type === "none" ? 0 : Math.min(95, Number(b.dim) || 0) / 100;
+    bg.style.backgroundColor = color;
+    bg.style.backgroundImage = `linear-gradient(rgba(0,0,0,${dim}),rgba(0,0,0,${dim}))${image === "none" ? "" : "," + image}`;
+    bg.style.filter = Number(b.blur) ? `blur(${Math.min(6, Number(b.blur) / 4)}px)` : "";
+    const glass = S.glass && S.glass.enabled;
+    hero.classList.toggle("glass", !!glass);
+    hero.classList.toggle("light", b.type === "none");
+    hero.classList.toggle("off", !S.enabled);
+    const pc = ok(S.panels.color, "#11131f");
+    const pr = parseInt(pc.slice(1), 16);
+    card.style.background = glass ? "" : S.panels.enabled ? `rgba(${pr >> 16 & 255},${pr >> 8 & 255},${pr & 255},${(Number(S.panels.opacity) || 0) / 100})` : "transparent";
+    card.style.borderRadius = `${Math.max(4, Math.min(16, Number(S.panels.radius) || 0))}px`;
+    hero.style.setProperty("--h-accent", ok(S.accent, "#00a2ff"));
+    hero.style.setProperty("--h-text", S.useTextColor ? ok(S.textColor, "#fff") : b.type === "none" ? "#1b1d29" : "#fff");
+    const gf = String(S.googleFont || "").replace(/[^A-Za-z0-9 ]/g, "");
+    $("#heroGreet").style.fontFamily = gf ? `'${gf}', ${S.font || "system-ui"}` : (S.font || "");
+    const h = new Date().getHours();
+    $("#heroGreet").textContent = (h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening") + "!";
+  }
+
   // ---------- background upload ----------
   function showThumb(data) {
     const t = $("#uploadThumb");
     t.style.backgroundImage = data ? `url("${data}")` : "";
     t.classList.toggle("has", !!data);
+    heroUpload = data || "";
+    if (typeof renderHero === "function") renderHero();
   }
 
   function downscale(file) {
