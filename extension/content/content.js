@@ -169,26 +169,42 @@
     const g = S.glass;
     const G = "html.fontial-on.fontial-glass";
     const blur = clamp(g.blur, 4, 60);
+    const ios = g.style === "ios";
     const fill = {
+      ios: "linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.05) 45%, rgba(255,255,255,.08))",
       clear: "linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.04) 55%, rgba(255,255,255,.10))",
       light: "linear-gradient(135deg, rgba(255,255,255,.42), rgba(255,255,255,.22))",
       dark: "linear-gradient(135deg, rgba(30,32,45,.55), rgba(12,13,20,.42))"
     }[g.style] || "";
-    const backdrop = `blur(${blur}px) saturate(185%) brightness(${g.style === "dark" ? 0.9 : 1.08})`;
+    const backdrop = ios ? `blur(${blur}px) saturate(210%) brightness(1.06) contrast(1.04)`
+      : `blur(${blur}px) saturate(185%) brightness(${g.style === "dark" ? 0.9 : 1.08})`;
     const refr = g.refraction ? `backdrop-filter:url(#fontial-glass-lens) ${backdrop}!important;` : "";
+    // iPhone style: almost no tint; the edges do the work. A bright lit edge top-left, a softer
+    // one bottom-right and a thin glow just inside the rim read as light bending through thick glass.
+    const shadow = ios
+      ? `inset 1.5px 1.5px 0 -.5px rgba(255,255,255,.85),inset -1px -1px 0 -.5px rgba(255,255,255,.45),` +
+        `inset 0 0 8px 1px rgba(255,255,255,.16),inset 0 -14px 24px -18px rgba(255,255,255,.35),` +
+        `0 10px 34px rgba(0,0,0,.20),0 1px 3px rgba(0,0,0,.12)`
+      : `inset 0 1px 1px rgba(255,255,255,.65),inset 0 -1px 1px rgba(255,255,255,.18),` +
+        `inset 0 0 24px rgba(255,255,255,${g.style === "dark" ? .04 : .10}),0 12px 40px rgba(0,0,0,.22),0 2px 6px rgba(0,0,0,.10)`;
     const surface = `background:${fill}!important;` +
       `-webkit-backdrop-filter:${backdrop}!important;backdrop-filter:${backdrop}!important;${refr}` +
-      `border:1px solid rgba(255,255,255,${g.style === "dark" ? .14 : .30})!important;` +
-      `box-shadow:inset 0 1px 1px rgba(255,255,255,.65),inset 0 -1px 1px rgba(255,255,255,.18),` +
-      `inset 0 0 24px rgba(255,255,255,${g.style === "dark" ? .04 : .10}),0 12px 40px rgba(0,0,0,.22),0 2px 6px rgba(0,0,0,.10)!important;`;
-    const rim = g.shine ? `content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;z-index:1;` +
+      `border:1px solid rgba(255,255,255,${ios ? .18 : g.style === "dark" ? .14 : .30})!important;` +
+      `box-shadow:${shadow}!important;`;
+    const rim = g.shine && ios ? `content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;z-index:1;` +
+      `background:conic-gradient(from 210deg,rgba(255,255,255,.95),rgba(255,255,255,.15) 18%,rgba(255,255,255,0) 32%,rgba(255,255,255,.12) 48%,rgba(255,255,255,.7) 52%,rgba(255,255,255,.1) 66%,rgba(255,255,255,0) 82%,rgba(255,255,255,.95));` +
+      `-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;`
+      : g.shine ? `content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;z-index:1;` +
       `background:linear-gradient(135deg,rgba(255,255,255,.95),rgba(255,255,255,.12) 30%,rgba(255,255,255,0) 50%,rgba(255,255,255,.10) 70%,rgba(255,255,255,.75));` +
       `-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;` : "";
     const panels = `${G}.fontial-home :is(.fontial-section,#fontial-widget)`;
     const out = [];
-    out.push(`${panels}{${surface}border-radius:${Math.max(radius, 18)}px!important;overflow:visible;}`);
+    out.push(`${panels}{${surface}border-radius:${Math.max(radius, ios ? 28 : 18)}px!important;overflow:visible;}`);
     out.push(`${G}.fontial-home .fontial-section{position:relative;}`);
     if (rim) out.push(`${panels}::before{${rim}display:block!important;}`);
+    // a soft highlight that follows the mouse, like light catching the glass as an iPhone tilts
+    if (ios && g.shine) out.push(`${panels}::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:1;` +
+      `background:radial-gradient(420px circle at var(--fontial-lx,20%) var(--fontial-ly,-10%),rgba(255,255,255,.16),rgba(255,255,255,0) 60%);}`);
     out.push(`${G} :is(.fontial-section,#fontial-widget) :is(h1,h2,h3,.fw-greet,.fw-time){text-shadow:0 1px 3px rgba(0,0,0,.18);}`);
     out.push(`${G} #fontial-widget .fw-time{color:inherit;}`);
     out.push(`${G} #fontial-widget .fw-notes{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.25);}`);
@@ -197,6 +213,13 @@
     const pill = `background:rgba(255,255,255,${g.style === "dark" ? .10 : .18})!important;border:1px solid rgba(255,255,255,.35)!important;` +
       `box-shadow:inset 0 1px 1px rgba(255,255,255,.6),0 4px 14px rgba(0,0,0,.18)!important;color:#fff!important;`;
     out.push(`${G} :is(#fontial-widget .fw-links a,#fontial-fab,#fontial-editbar,#fontial-editbar button:not(.fe-done),.fontial-toolbar,.fontial-toolbar button){${pill}}`);
+    if (ios) {
+      // buttons swell slightly when pressed and spring back, as iPhone glass buttons do
+      const press = `:is(#fontial-widget .fw-links a,#fontial-fab,.fontial-toolbar button${g.bars ? ",.btn-primary-md,.btn-primary-lg,.btn-growth-md,.btn-growth-lg,.btn-secondary-md,.btn-control-md,.btn-control-sm" : ""})`;
+      out.push(`${G} ${press}{transition:transform .45s cubic-bezier(.3,1.7,.45,1),background .2s!important;}`);
+      out.push(`${G} ${press}:active{transform:scale(1.07)!important;transition-duration:.15s!important;}`);
+      out.push(`${G} #fontial-widget .fw-links a{border-radius:999px!important;}`);
+    }
     out.push(`${G} #fontial-editbar{border-radius:22px!important;} ${G} .fontial-toolbar{border-radius:14px!important;}`);
     out.push(`${G} #fontial-widget .fw-links a:hover,${G} .fontial-toolbar button:hover{background:rgba(255,255,255,.32)!important;}`);
     if (g.bars) {
@@ -734,6 +757,26 @@
     else if (act === "reset") { S.sections.order = []; S.sections.hidden = []; S.layout.hideFriends = false; commit(); }
     else if (act === "done") { editing = false; applyAll(); }
   }, true);
+
+  // ---------- iPhone glass: highlight follows the mouse ----------
+  // Only the few glass panels get the two CSS variables, once per frame at most.
+  let glassLightQueued = false, glassMouse = null;
+  addEventListener("pointermove", (e) => {
+    if (!S || !S.enabled || !S.glass || !S.glass.enabled || S.glass.style !== "ios" || !S.glass.shine) return;
+    glassMouse = e;
+    if (glassLightQueued) return;
+    glassLightQueued = true;
+    requestAnimationFrame(() => {
+      glassLightQueued = false;
+      if (!html.classList.contains("fontial-home")) return;
+      for (const el of document.querySelectorAll(".fontial-section, #fontial-widget")) {
+        const r = el.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > innerHeight || !r.width) continue;
+        el.style.setProperty("--fontial-lx", Math.round(glassMouse.clientX - r.left) + "px");
+        el.style.setProperty("--fontial-ly", Math.round(glassMouse.clientY - r.top) + "px");
+      }
+    });
+  }, { passive: true });
 
   // ---------- main ----------
   function applyAll() {

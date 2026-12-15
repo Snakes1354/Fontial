@@ -128,7 +128,7 @@
     // iOS-style "Liquid Glass" look
     glass: {
       enabled: false,
-      style: "clear",    // clear | light | dark
+      style: "ios",      // ios | clear | light | dark
       blur: 22,          // px
       refraction: false, // liquid lens distortion: very heavy on the processor, off by default
       bars: true,        // also glass the top bar, sidebar & buttons
@@ -179,8 +179,8 @@
       accent: "#ffffff",
       useTextColor: true,
       textColor: "#ffffff",
-      glass: { enabled: true, style: "clear", blur: 22, refraction: false, bars: true, shine: true },
-      panels: { radius: 26 },
+      glass: { enabled: true, style: "ios", blur: 20, refraction: false, bars: true, shine: true },
+      panels: { radius: 28 },
       bg: { type: "gradient", gradFrom: "#4f7cff", gradTo: "#ff6fb5", gradAngle: 135, animate: false, dim: 0, blur: 0 }
     },
     "Midnight": {
@@ -350,7 +350,7 @@
       },
       ...(Math.random() < 0.35 ? { bg: { type: "wallpaper", wallpaper: pick(WALLPAPERS)[0], dim: Math.round(r(10, 30)), blur: 0, animate: false } } : {}),
       panels: { enabled: true, color: hsl(h, r(20, 40), r(6, 12)), opacity: Math.round(r(60, 85)), radius: pick([10, 14, 18, 22, 26]), glass: true },
-      glass: { enabled: glass, style: pick(["clear", "clear", "light", "dark"]), blur: Math.round(r(16, 30)), refraction: false, shine: true, bars: true },
+      glass: { enabled: glass, style: pick(["ios", "ios", "clear", "light", "dark"]), blur: Math.round(r(16, 30)), refraction: false, shine: true, bars: true },
       effects: { type: Math.random() < 0.35 ? pick(["snow", "stars", "bubbles", "fireflies", "sakura"]) : "none", density: 40, speed: 100, front: false }
     };
   }
@@ -397,6 +397,12 @@
       s.glass.refraction = false;
       if (s.glass.enabled) s.bg.animate = false;
       if (data[KEY]) await storageSet({ [KEY]: s });
+    }
+    // 1.8.0: the new iPhone glass replaces the old "Clear" tint once (it can be picked again)
+    if (!saved._ios && data[KEY]) {
+      s._ios = 1;
+      if (s.glass.style === "clear") s.glass.style = "ios";
+      await storageSet({ [KEY]: s });
     }
     return s;
   }

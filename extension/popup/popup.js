@@ -615,6 +615,7 @@
     bg.style.filter = Number(b.blur) ? `blur(${Math.min(6, Number(b.blur) / 4)}px)` : "";
     const glass = S.glass && S.glass.enabled;
     hero.classList.toggle("glass", !!glass);
+    hero.classList.toggle("ios", !!glass && S.glass.style === "ios");
     hero.classList.toggle("light", b.type === "none");
     hero.classList.toggle("off", !S.enabled);
     const pc = ok(S.panels.color, "#11131f");
