@@ -241,9 +241,9 @@
       <div class="group" data-show="recent.enabled=true">
         <ul class="sections recent-list" id="recentList"></ul>
         <p class="hint" id="recentEmpty">Nothing yet. Play a game and it'll show up here within a minute, with how long you played.</p>
-        <div class="row"><label>Show</label>
-          <select data-path="recent.max" data-number="1"><option value="6">6</option><option value="12">12</option><option value="20">20</option><option value="30">30</option></select>
-          <button class="btn ghost" id="recentClear">Clear history</button>
+        <div class="row"><label>How many to show</label>
+          <select data-path="recent.max" style="flex:0 0 72px" data-number="1"><option value="6">6</option><option value="12">12</option><option value="20">20</option><option value="30">30</option></select>
+          <button class="btn ghost" id="recentClear" style="flex:none">Clear history</button>
         </div>
       </div>
 
@@ -285,7 +285,8 @@
         <div class="playchart" id="playChart"></div>
         <p class="hint" id="playSummary"></p>
         <div class="row"><label><input type="checkbox" data-path="playtime.show"> Show it on my homepage</label></div>
-        <div class="row"><label><input type="checkbox" data-path="playtime.remind"> Remind me to take a break every</label>
+        <div class="row"><label><input type="checkbox" data-path="playtime.remind"> Remind me to take a break</label></div>
+        <div class="row" data-show="playtime.remind=true"><label>Remind me every</label>
           <select data-path="playtime.remindAfter" data-number="1"><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 hour</option><option value="90">1½ hours</option><option value="120">2 hours</option></select>
         </div>
         <p class="hint">Fontial checks once a minute whether you're in a game, using the same online status your friends see. It only talks to Roblox, and your playtime stays on this computer.</p>
